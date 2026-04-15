@@ -1,0 +1,15 @@
+[package]
+name = "lion_types"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+lion_ast = { path = "../lion_ast" }
+lion_diagnostics = { path = "../lion_diagnostics" }
+lion_hir = { path = "../lion_hir" }
+thiserror.workspace = true
+
+[dev-dependencies]
+lion_lexer = { path = "../lion_lexer" }
+lion_parser = { path = "../lion_parser" }
+lion_resolve = { path = "../lion_resolve" }

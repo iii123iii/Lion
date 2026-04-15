@@ -1,0 +1,4 @@
+fn main():
+    let contents = read_text("message.txt")
+    write_text("copy.txt", contents)
+    print(contents)

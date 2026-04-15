@@ -1,0 +1,41 @@
+[package]
+name = "lion_cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors = ["Lion Project"]
+description = "Windows-first CLI tooling for the Lion programming language."
+readme = "../../README.md"
+
+[package.metadata.wix]
+name = "Lion"
+path-guid = "14E8FCAC-905A-4262-883F-595630AB83D8"
+upgrade-guid = "2A4883D4-34BF-42EC-9695-387449F4A77D"
+
+[[bin]]
+name = "lion"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+sha2.workspace = true
+tempfile.workspace = true
+lion_codegen_llvm = { path = "../lion_codegen_llvm" }
+lion_ast = { path = "../lion_ast" }
+lion_diagnostics = { path = "../lion_diagnostics" }
+lion_fmt = { path = "../lion_fmt" }
+lion_interp = { path = "../lion_interp" }
+lion_lexer = { path = "../lion_lexer" }
+lion_lsp = { path = "../lion_lsp" }
+lion_mir = { path = "../lion_mir" }
+lion_parser = { path = "../lion_parser" }
+lion_pkg = { path = "../lion_pkg" }
+lion_repl = { path = "../lion_repl" }
+lion_resolve = { path = "../lion_resolve" }
+lion_runtime = { path = "../lion_runtime" }
+lion_std = { path = "../lion_std" }
+lion_types = { path = "../lion_types" }
+tokio.workspace = true

@@ -1,0 +1,19 @@
+# FizzBuzz-style demo with string matching
+# Demonstrates: contains, concat, helper functions, multiple returns
+
+fn classify():
+    # In the MVP we don't have loops, so we demonstrate
+    # the pattern-matching style with a hard-coded example
+    return "fizz"
+
+fn label():
+    let kind = classify()
+    let has_fizz = contains(kind, "fizz")
+    let has_buzz = contains(kind, "buzz")
+    return concat("Category: ", kind)
+
+fn main():
+    print("FizzBuzz-style classifier")
+    print(label())
+    print(concat("Is fizz? ", to_string(contains(classify(), "fizz"))))
+    print(concat("Is buzz? ", to_string(contains(classify(), "buzz"))))

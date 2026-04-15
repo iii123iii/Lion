@@ -1,0 +1,1 @@
+[processed] Hello from the text pipeline!

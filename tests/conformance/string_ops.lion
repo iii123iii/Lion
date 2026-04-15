@@ -1,0 +1,9 @@
+fn main():
+    let a = concat("hello", " world")
+    let b = trim("  spaces  ")
+    let c = len(a)
+    let d = contains(a, "world")
+    print(a)
+    print(b)
+    print(to_string(c))
+    print(to_string(d))

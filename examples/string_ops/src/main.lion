@@ -1,0 +1,24 @@
+# String operations showcase
+# Demonstrates: concat, trim, len, contains, to_string
+
+fn banner():
+    return concat("=== ", concat("Lion String Demo", " ==="))
+
+fn main():
+    let title = banner()
+    print(title)
+
+    let greeting = concat("  Hello, ", "World!  ")
+    print(greeting)
+
+    let cleaned = trim(greeting)
+    print(cleaned)
+
+    let length = len(cleaned)
+    print(concat("Length: ", to_string(length)))
+
+    let has_world = contains(cleaned, "World")
+    print(concat("Contains 'World': ", to_string(has_world)))
+
+    let has_lion = contains(cleaned, "Lion")
+    print(concat("Contains 'Lion': ", to_string(has_lion)))

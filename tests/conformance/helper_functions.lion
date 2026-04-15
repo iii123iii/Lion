@@ -1,0 +1,6 @@
+fn message():
+    return concat("Hello", " World")
+
+fn main():
+    let text = message()
+    print(text)

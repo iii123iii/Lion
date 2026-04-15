@@ -1,0 +1,6 @@
+fn greeting():
+    return concat("Hello", " from Lion helpers")
+
+fn main():
+    let text = trim(greeting())
+    print(text)

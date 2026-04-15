@@ -1,0 +1,3 @@
+fn main():
+    let title = http_get_json_path("http://example.com/api", "data.0.title")
+    print(title)

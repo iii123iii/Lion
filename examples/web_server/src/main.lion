@@ -1,0 +1,15 @@
+fn main():
+    server_bind("127.0.0.1", 8080)
+    while server_next():
+        if server_path() == "/":
+            server_reply_html(200, "<h1>Lion server</h1><p>Try /hello?name=world</p>")
+        elif server_path() == "/hello":
+            let name = server_query("name")
+            if len(name) == 0:
+                server_reply(400, "missing name query parameter")
+            else:
+                server_reply_with_type(200, "text/plain", concat("hello ", name))
+        elif server_path() == "/api":
+            server_reply_json(200, json_merge(json_str("name", "lion"), json_int_val("port", 8080)))
+        else:
+            server_reply(404, "not found")

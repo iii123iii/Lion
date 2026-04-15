@@ -1,0 +1,26 @@
+# Build a log file from multiple entries
+# Demonstrates: concat, write_text, read_text, len, to_string, mutable variables
+
+fn log_entry1():
+    return "[INFO]  Application started"
+
+fn log_entry2():
+    return "[INFO]  Loading config..."
+
+fn log_entry3():
+    return "[WARN]  Config key 'debug' missing, defaulting to false"
+
+fn log_entry4():
+    return "[INFO]  Ready to serve requests"
+
+fn main():
+    var log = ""
+    var log = concat(log, concat(log_entry1(), "\n"))
+    var log = concat(log, concat(log_entry2(), "\n"))
+    var log = concat(log, concat(log_entry3(), "\n"))
+    var log = concat(log, log_entry4())
+
+    write_text("app.log", log)
+    print("Log written to app.log:")
+    print(log)
+    print(concat("\nTotal log size: ", concat(to_string(len(log)), " chars")))

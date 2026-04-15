@@ -1,0 +1,17 @@
+# Number conversion showcase
+# Demonstrates: to_int, to_string, concat, helper functions
+
+fn show_number():
+    let text = "42"
+    let number = to_int(text)
+    return concat("The answer is ", to_string(number))
+
+fn show_length():
+    let message = "Hello, Lion!"
+    let size = len(message)
+    return concat("Message length: ", to_string(size))
+
+fn main():
+    print("Lion Number Demo")
+    print(show_number())
+    print(show_length())

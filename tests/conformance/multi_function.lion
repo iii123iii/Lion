@@ -1,0 +1,8 @@
+fn first():
+    return "Hello"
+
+fn second():
+    return concat(first(), " World")
+
+fn main():
+    print(second())

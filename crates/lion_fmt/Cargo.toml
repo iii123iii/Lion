@@ -1,0 +1,9 @@
+[package]
+name = "lion_fmt"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+lion_ast = { path = "../lion_ast" }
+lion_lexer = { path = "../lion_lexer" }
+lion_parser = { path = "../lion_parser" }

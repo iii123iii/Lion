@@ -1,0 +1,10 @@
+[package]
+name = "lion_runtime"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+ureq.workspace = true
+rusqlite.workspace = true

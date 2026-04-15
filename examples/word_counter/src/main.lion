@@ -1,0 +1,14 @@
+# Word counter — reads a file and reports stats
+# Demonstrates: read_text, len, to_string, concat
+
+fn report():
+    let text = read_text("sample.txt")
+    let chars = len(text)
+    return concat("Characters: ", to_string(chars))
+
+fn main():
+    write_text("sample.txt", "The quick brown fox jumps over the lazy dog")
+    let stats = report()
+    print(stats)
+    let text = read_text("sample.txt")
+    print(concat("Content: ", trim(text)))

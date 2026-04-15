@@ -1,0 +1,8 @@
+fn config():
+    return "{\"name\":\"lion\",\"version\":\"1\"}"
+
+fn main():
+    let raw = config()
+    let name = json_get(raw, "name")
+    let ver = json_get(raw, "version")
+    print(concat(name, concat(" v", ver)))

@@ -1,0 +1,152 @@
+{
+  "scopeName": "source.lion",
+  "name": "Lion",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#function-declaration" },
+    { "include": "#keywords" },
+    { "include": "#builtins" },
+    { "include": "#function-call" },
+    { "include": "#types" },
+    { "include": "#constants" },
+    { "include": "#numbers" },
+    { "include": "#operators" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.number-sign.lion",
+          "match": "#.*$"
+        }
+      ]
+    },
+
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.lion",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "name": "constant.character.escape.lion",
+              "match": "\\\\."
+            }
+          ]
+        }
+      ]
+    },
+
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.lion",
+          "match": "\\b(fn|let|var|return|if|elif|else|while|for|in|break|continue|and|or|not|match|async|await|try|catch|raise|struct|enum|trait|impl|extern|import|module)\\b"
+        }
+      ]
+    },
+
+    "function-declaration": {
+      "patterns": [
+        {
+          "comment": "Function declaration: fn name(params): — highlights name and each parameter",
+          "match": "^(fn)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*\\(([^)]*)\\)\\s*:",
+          "captures": {
+            "1": { "name": "keyword.control.lion" },
+            "2": { "name": "entity.name.function.lion" },
+            "3": {
+              "patterns": [
+                {
+                  "comment": "Typed parameter: name: type  or  name: type[]",
+                  "match": "\\b([A-Za-z_][A-Za-z0-9_]*)\\s*(:\\s*)((?:int|str|bool)(?:\\[\\])?)",
+                  "captures": {
+                    "1": { "name": "variable.parameter.lion" },
+                    "2": { "name": "punctuation.separator.key-value.lion" },
+                    "3": { "name": "entity.name.type.lion" }
+                  }
+                },
+                {
+                  "comment": "Untyped parameter",
+                  "name": "variable.parameter.lion",
+                  "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b"
+                },
+                {
+                  "name": "punctuation.separator.parameter.lion",
+                  "match": ","
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+
+    "builtins": {
+      "patterns": [
+        {
+          "name": "support.function.builtin.lion",
+          "match": "\\b(print|read_text|write_text|append_text|file_exists|delete_file|http_get|http_post|http_put|http_delete|http_get_status|http_post_json|http_put_json|http_patch|http_get_json_path|json_get|http_get_json|json_get_int|json_get_bool|json_array_len|json_array_item|json_keys|json_has_key|json_str|json_int_val|json_merge|json_pretty|json_path|json_path_int|json_path_bool|server_bind|server_next|server_path|server_method|server_body|server_header|server_reply|server_reply_json|server_reply_html|server_reply_with_type|server_query|db_open|db_close|db_exec|db_exec_param|db_exec_int_param|db_query_str|db_query_int|db_query_param|db_query_int_param|db_query_json|db_rows|db_last_insert_id|db_changes|len|concat|trim|contains|starts_with|ends_with|upper|lower|replace|split_first|split_last|substr|repeat|to_string|to_int|to_bool|abs|max|min|pow|env_get|env_set|args_get|args_len|time_now|time_sleep|time_format|random_int|range|exit|input|input_prompt|push|pop|int_array|str_array|bool_array)\\b"
+        }
+      ]
+    },
+
+    "function-call": {
+      "patterns": [
+        {
+          "comment": "User-defined function call (not a builtin keyword)",
+          "match": "\\b([A-Za-z_][A-Za-z0-9_]*)\\s*(?=\\()",
+          "captures": {
+            "1": { "name": "entity.name.function.lion" }
+          }
+        }
+      ]
+    },
+
+    "types": {
+      "patterns": [
+        {
+          "comment": "Primitive types with optional array suffix",
+          "match": "\\b(int|str|bool)(\\[\\])?\\b",
+          "captures": {
+            "1": { "name": "entity.name.type.lion" },
+            "2": { "name": "punctuation.definition.array.lion" }
+          }
+        },
+        {
+          "comment": "User-defined types (PascalCase)",
+          "name": "entity.name.type.lion",
+          "match": "\\b[A-Z][A-Za-z0-9_]*\\b"
+        }
+      ]
+    },
+
+    "constants": {
+      "patterns": [
+        {
+          "name": "constant.language.lion",
+          "match": "\\b(true|false|none)\\b"
+        }
+      ]
+    },
+
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.integer.lion",
+          "match": "\\b\\d+\\b"
+        }
+      ]
+    },
+
+    "operators": {
+      "patterns": [
+        {
+          "name": "keyword.operator.lion",
+          "match": "(==|!=|<=|>=|=|\\+|-|\\*|/|%|<|>)"
+        }
+      ]
+    }
+  }
+}

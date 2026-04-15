@@ -1,0 +1,12 @@
+[package]
+name = "lion_interp"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+lion_ast = { path = "../lion_ast" }
+lion_hir = { path = "../lion_hir" }
+lion_mir = { path = "../lion_mir" }
+lion_runtime = { path = "../lion_runtime" }
+lion_types = { path = "../lion_types" }

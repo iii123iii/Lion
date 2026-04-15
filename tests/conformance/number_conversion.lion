@@ -1,0 +1,5 @@
+fn main():
+    let n = to_int("42")
+    let s = to_string(n)
+    print(s)
+    print(to_string(len("hello")))

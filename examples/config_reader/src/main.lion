@@ -1,0 +1,24 @@
+# Read and parse a JSON config file
+# Demonstrates: write_text, read_text, json_get, concat
+
+fn create_config():
+    let config = "{\"app\":\"MyApp\",\"version\":\"2.0\",\"debug\":\"false\"}"
+    write_text("config.json", config)
+    return config
+
+fn main():
+    let raw = create_config()
+    print("Config created:")
+
+    let app = json_get(raw, "app")
+    let version = json_get(raw, "version")
+    let debug = json_get(raw, "debug")
+
+    print(concat("  App:     ", app))
+    print(concat("  Version: ", version))
+    print(concat("  Debug:   ", debug))
+
+    # Read it back from disk to verify
+    let from_disk = read_text("config.json")
+    let app2 = json_get(from_disk, "app")
+    print(concat("  Verified from disk: ", app2))

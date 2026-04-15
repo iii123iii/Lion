@@ -1,0 +1,8 @@
+fn payload():
+    return "{\"status\":\"ok\",\"count\":9}"
+
+fn main():
+    let raw = payload()
+    let status = json_get(raw, "status")
+    let count = to_int(json_get(raw, "count"))
+    print(concat(status, to_string(count)))

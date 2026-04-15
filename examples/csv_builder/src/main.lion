@@ -1,0 +1,34 @@
+# Build a CSV file from scratch and read it back
+# Demonstrates: concat, write_text, read_text, len, to_string
+
+fn csv_header():
+    return "name,age,city"
+
+fn csv_row1():
+    return "Alice,30,New York"
+
+fn csv_row2():
+    return "Bob,25,San Francisco"
+
+fn csv_row3():
+    return "Charlie,35,London"
+
+fn build_csv():
+    let header = csv_header()
+    let row1 = csv_row1()
+    let row2 = csv_row2()
+    let row3 = csv_row3()
+    let nl = "\n"
+    let part1 = concat(header, nl)
+    let part2 = concat(part1, concat(row1, nl))
+    let part3 = concat(part2, concat(row2, nl))
+    return concat(part3, row3)
+
+fn main():
+    let csv = build_csv()
+    write_text("people.csv", csv)
+    print("Wrote people.csv")
+
+    let content = read_text("people.csv")
+    print(content)
+    print(concat("Total characters: ", to_string(len(content))))

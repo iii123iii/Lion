@@ -1,0 +1,37 @@
+---
+source: crates/lion_codegen_llvm/src/tests.rs
+assertion_line: 129
+expression: "file(&output, \"src/runtime/mod.rs\")"
+---
+#![allow(unused_imports)]
+use std::fs;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{TcpListener, TcpStream, TcpStream as ServerStream};
+use std::sync::{LazyLock, Mutex};
+mod basic_http;
+pub(crate) use basic_http::*;
+mod json_advanced;
+pub(crate) use json_advanced::*;
+pub(crate) fn __lion_json_get(text: &str, key: &str) -> String {
+    let pattern = format!("\"{}\"", key);
+    let Some(start) = text.find(&pattern) else {
+        return String::new();
+    };
+    let after = &text[start + pattern.len()..];
+    let Some(colon) = after.find(':') else {
+        return String::new();
+    };
+    let mut value = after[colon + 1..].trim_start();
+    if value.starts_with('"') {
+        value = &value[1..];
+        return value[..value.find('"').unwrap_or(value.len())].to_string();
+    }
+    let end = value.find(|ch| matches!(ch, ',' | '}' | ']')).unwrap_or(value.len());
+    value[..end].trim().to_string()
+}
+pub(crate) fn __lion_http_get_json(url: &str, key: &str) -> String {
+    __lion_json_get(&__lion_http_get(url), key)
+}
+pub(crate) fn __lion_http_get_json_path(url: &str, path: &str) -> String {
+    __lion_json_path(&__lion_http_get(url), path)
+}

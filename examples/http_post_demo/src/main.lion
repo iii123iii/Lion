@@ -1,0 +1,14 @@
+# HTTP POST example
+# Demonstrates: http_post, concat
+# NOTE: requires a running HTTP server to actually work
+
+fn build_payload():
+    return "{\"message\":\"hello from Lion\"}"
+
+fn main():
+    let payload = build_payload()
+    print(concat("Sending: ", payload))
+    # Uncomment the line below when you have an HTTP server listening:
+    # let response = http_post("http://localhost:8080/api", payload)
+    # print(concat("Response: ", response))
+    print("(POST demo — uncomment the http_post call to test with a real server)")

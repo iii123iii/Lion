@@ -1,0 +1,33 @@
+fn sum(values: int[]):
+    var total = 0
+    for value in values:
+        total = total + value
+    return total
+
+fn join_words(words: str[]):
+    var result = ""
+    for word in words:
+        if len(result) == 0:
+            result = word
+        else:
+            result = result + ", " + word
+    return result
+
+fn main():
+    var nums = [3, 5, 8]
+    push(nums, 13)
+
+    let first = nums[0]
+    let removed = pop(nums)
+    let total = sum(nums)
+
+    var words = str_array()
+    push(words, "lion")
+    push(words, "array")
+    push(words, "demo")
+
+    print("first = " + to_string(first))
+    print("removed = " + to_string(removed))
+    print("total = " + to_string(total))
+    print(join_words(words))
+    print(to_string(nums))

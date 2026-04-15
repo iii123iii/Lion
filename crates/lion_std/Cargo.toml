@@ -1,0 +1,6 @@
+[package]
+name = "lion_std"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]

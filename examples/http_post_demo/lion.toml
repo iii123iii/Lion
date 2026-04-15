@@ -1,0 +1,4 @@
+[package]
+name = "http_post_demo"
+version = "0.1.0"
+entry = "src/main.lion"

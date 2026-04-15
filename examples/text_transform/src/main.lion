@@ -1,0 +1,20 @@
+# Text transformation pipeline
+# Demonstrates: read_text, write_text, trim, concat, len, contains
+
+fn transform():
+    let raw = read_text("input.txt")
+    let cleaned = trim(raw)
+    let tagged = concat("[processed] ", cleaned)
+    return tagged
+
+fn main():
+    # Create an input file with extra whitespace
+    write_text("input.txt", "   Hello from the text pipeline!   ")
+
+    let result = transform()
+    print(result)
+
+    write_text("output.txt", result)
+    print(concat("Output length: ", to_string(len(result))))
+    print(concat("Has 'processed': ", to_string(contains(result, "processed"))))
+    print("Saved to output.txt")

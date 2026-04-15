@@ -1,0 +1,22 @@
+# Multiple helper functions calling each other
+# Demonstrates: function composition, return values, concat
+
+fn first_name():
+    return "Lion"
+
+fn last_name():
+    return "Lang"
+
+fn full_name():
+    return concat(concat(first_name(), " "), last_name())
+
+fn greeting():
+    return concat("Welcome to ", full_name())
+
+fn decorated():
+    let stars = "***"
+    return concat(concat(stars, concat(" ", concat(greeting(), " "))), stars)
+
+fn main():
+    print(decorated())
+    print(concat("Name length: ", to_string(len(full_name()))))

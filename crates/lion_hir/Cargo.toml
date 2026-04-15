@@ -1,0 +1,7 @@
+[package]
+name = "lion_hir"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+lion_ast = { path = "../lion_ast" }

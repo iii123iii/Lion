@@ -1,0 +1,139 @@
+{
+  "name": "lion-vscode",
+  "displayName": "Lion",
+  "description": "VS Code support for the Lion programming language.",
+  "version": "0.0.7",
+  "publisher": "lion-lang",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": ["Programming Languages"],
+  "activationEvents": [
+    "onLanguage:lion",
+    "workspaceContains:lion.toml",
+    "onCommand:lion.newProject",
+    "onCommand:lion.openExamples",
+    "onCommand:lion.build",
+    "onCommand:lion.run",
+    "onCommand:lion.check",
+    "onCommand:lion.repl",
+    "onCommand:lion.test",
+    "onCommand:lion.fmt"
+  ],
+  "main": "./out/extension.js",
+  "keywords": ["lion", "language", "compiler"],
+  "license": "MIT",
+  "contributes": {
+    "languages": [
+      {
+        "id": "lion",
+        "aliases": ["Lion", "lion"],
+        "extensions": [".lion"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "lion",
+        "scopeName": "source.lion",
+        "path": "./syntaxes/lion.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      { "command": "lion.newProject", "title": "Create Lion Project", "icon": "$(new-folder)", "category": "Lion" },
+      { "command": "lion.openExamples", "title": "Open Lion Example", "icon": "$(library)", "category": "Lion" },
+      { "command": "lion.run",   "title": "Run Lion Program",   "icon": "$(play)",         "category": "Lion" },
+      { "command": "lion.build", "title": "Build Lion Project",  "icon": "$(tools)",        "category": "Lion" },
+      { "command": "lion.check", "title": "Check Lion Project",  "icon": "$(check)",        "category": "Lion" },
+      { "command": "lion.repl",  "title": "Open Lion REPL",      "icon": "$(terminal)",     "category": "Lion" },
+      { "command": "lion.test",  "title": "Run Lion Tests",      "icon": "$(beaker)",       "category": "Lion" },
+      { "command": "lion.fmt",   "title": "Format Current File", "icon": "$(symbol-color)", "category": "Lion" }
+    ],
+    "menus": {
+      "editor/title/run": [
+        {
+          "command": "lion.run",
+          "when": "resourceLangId == lion",
+          "group": "navigation@1"
+        },
+        {
+          "command": "lion.build",
+          "when": "resourceLangId == lion",
+          "group": "navigation@2"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "lion.run",
+          "when": "resourceLangId == lion",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "lion.newProject",
+          "when": "workspaceFolderCount >= 0"
+        },
+        {
+          "command": "lion.openExamples",
+          "when": "workspaceFolderCount >= 0"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "lion.run",
+        "key": "ctrl+shift+r",
+        "mac": "cmd+shift+r",
+        "when": "editorLangId == lion"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "lion",
+        "path": "./snippets/lion.json"
+      }
+    ],
+    "configuration": {
+      "title": "Lion",
+      "properties": {
+        "lion.cliPath": {
+          "type": "string",
+          "default": "lion",
+          "description": "Path to the Lion CLI executable. By default the extension runs `lion` from your PATH."
+        },
+        "lion.enableLanguageServer": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable the Lion language server for diagnostics, completion, hover, symbols, definitions, and formatting."
+        },
+        "lion.saveBeforeRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "Save the active Lion editor before running build, run, check, test, or format commands."
+        }
+      }
+    },
+    "taskDefinitions": [
+      {
+        "type": "lion",
+        "required": ["command"],
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "Lion CLI subcommand to run."
+          }
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "package": "npx @vscode/vsce package --allow-missing-repository"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^3.6.2"
+  }
+}

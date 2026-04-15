@@ -1,0 +1,13 @@
+[package]
+name = "lion_lsp"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+lion_ast = { path = "../lion_ast" }
+lion_fmt = { path = "../lion_fmt" }
+lion_lexer = { path = "../lion_lexer" }
+lion_parser = { path = "../lion_parser" }
+tokio.workspace = true
+tower-lsp.workspace = true

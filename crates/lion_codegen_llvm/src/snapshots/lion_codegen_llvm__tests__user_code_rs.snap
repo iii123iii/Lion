@@ -1,0 +1,15 @@
+---
+source: crates/lion_codegen_llvm/src/tests.rs
+assertion_line: 106
+expression: "file(&output, \"src/user_code.rs\")"
+---
+#![allow(unused_imports)]
+use crate::runtime::*;
+pub(crate) fn __lion_user_main() {
+    let mut __lion_user_nums = vec![1i64, 2i64];
+    __lion_user_nums.push(3i64);
+    println!(
+        "{}", format!("{}{}", "lion".to_string(), (__lion_user_nums) [0i64 as usize]
+        .to_string())
+    );
+}

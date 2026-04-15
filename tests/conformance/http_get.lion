@@ -1,0 +1,3 @@
+fn main():
+    let body = http_get("http://example.com/")
+    print(body)

@@ -1,0 +1,3 @@
+fn main():
+    let type = 1
+    print(type)

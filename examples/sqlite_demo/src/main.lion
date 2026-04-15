@@ -1,0 +1,12 @@
+fn main():
+    db_open("demo.db")
+    db_exec("CREATE TABLE IF NOT EXISTS visits (id INTEGER PRIMARY KEY, name TEXT, count INTEGER)")
+    db_exec_param("INSERT INTO visits (name, count) VALUES (?, 1)", "lion")
+    db_exec_int_param("UPDATE visits SET count = ? WHERE name = \"lion\"", 3)
+    let row = db_query_json("SELECT id, name, count FROM visits ORDER BY id DESC LIMIT 1")
+    let name = json_path(row, "name")
+    let count = json_path_int(row, "count")
+    let last = db_last_insert_id()
+    let changed = db_changes()
+    db_close()
+    print(concat(name, concat(to_string(count), concat(to_string(last), to_string(changed)))))

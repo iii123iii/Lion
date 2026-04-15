@@ -1,0 +1,8 @@
+fn payload():
+    return "{\"message\":\"hello\",\"count\":4}"
+
+fn main():
+    let raw = payload()
+    let message = json_get(raw, "message")
+    let count = to_int(json_get(raw, "count"))
+    print(concat(message, to_string(count)))

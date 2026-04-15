@@ -1,0 +1,41 @@
+[workspace]
+members = [
+    "crates/lion_cli",
+    "crates/lion_diagnostics",
+    "crates/lion_lexer",
+    "crates/lion_parser",
+    "crates/lion_cst",
+    "crates/lion_ast",
+    "crates/lion_hir",
+    "crates/lion_resolve",
+    "crates/lion_types",
+    "crates/lion_mir",
+    "crates/lion_codegen_llvm",
+    "crates/lion_runtime",
+    "crates/lion_interp",
+    "crates/lion_std",
+    "crates/lion_pkg",
+    "crates/lion_fmt",
+    "crates/lion_lsp",
+    "crates/lion_repl",
+]
+resolver = "2"
+
+[workspace.package]
+edition = "2024"
+license = "MIT"
+version = "0.1.0"
+
+[workspace.dependencies]
+anyhow = "1.0.100"
+clap = { version = "4.5.53", features = ["derive"] }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.145"
+tempfile = "3.23.0"
+thiserror = "2.0.17"
+tokio = { version = "1.48.0", features = ["rt-multi-thread", "macros", "io-std"] }
+toml = "0.9.8"
+tower-lsp = "0.20.0"
+ureq = "2.12.1"
+rusqlite = { version = "0.37.0", features = ["bundled"] }
+sha2 = "0.10.9"

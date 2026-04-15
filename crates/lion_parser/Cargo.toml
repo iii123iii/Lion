@@ -1,0 +1,10 @@
+[package]
+name = "lion_parser"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+lion_ast = { path = "../lion_ast" }
+lion_diagnostics = { path = "../lion_diagnostics" }
+lion_lexer = { path = "../lion_lexer" }
+thiserror.workspace = true

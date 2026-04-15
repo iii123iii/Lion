@@ -1,0 +1,240 @@
+{
+  "Lion Main": {
+    "prefix": "main",
+    "body": [
+      "fn main():",
+      "    print(\"Hello from Lion!\")"
+    ],
+    "description": "Create a Lion main entrypoint"
+  },
+  "Lion Function": {
+    "prefix": "fn",
+    "body": [
+      "fn ${1:name}():",
+      "    ${0}"
+    ],
+    "description": "Create a Lion function"
+  },
+  "Lion Typed Function": {
+    "prefix": "fntyped",
+    "body": [
+      "fn ${1:name}(${2:param}: ${3:int[]}):",
+      "    return ${2:param}[0]"
+    ],
+    "description": "Create a Lion function with a typed parameter"
+  },
+  "Lion Let": {
+    "prefix": "let",
+    "body": [
+      "let ${1:name} = ${2:value}"
+    ],
+    "description": "Create an immutable Lion binding"
+  },
+  "Lion Var": {
+    "prefix": "var",
+    "body": [
+      "var ${1:name} = ${2:value}"
+    ],
+    "description": "Create a mutable Lion binding"
+  },
+  "Lion Array Literal": {
+    "prefix": "array",
+    "body": [
+      "let ${1:items} = [${2:1}, ${3:2}, ${4:3}]"
+    ],
+    "description": "Create an array literal"
+  },
+  "Lion Empty Int Array": {
+    "prefix": "intarray",
+    "body": [
+      "var ${1:items} = int_array()"
+    ],
+    "description": "Create an empty integer array"
+  },
+  "Lion Empty String Array": {
+    "prefix": "strarray",
+    "body": [
+      "var ${1:items} = str_array()"
+    ],
+    "description": "Create an empty string array"
+  },
+  "Lion Push": {
+    "prefix": "push",
+    "body": [
+      "push(${1:items}, ${2:value})"
+    ],
+    "description": "Append a value to an array"
+  },
+  "Lion Pop": {
+    "prefix": "pop",
+    "body": [
+      "let ${1:value} = pop(${2:items})"
+    ],
+    "description": "Remove the last value from an array"
+  },
+  "Lion For Array": {
+    "prefix": "forarray",
+    "body": [
+      "for ${1:item} in ${2:items}:",
+      "    ${0}"
+    ],
+    "description": "Iterate over an array"
+  },
+  "Lion Index": {
+    "prefix": "index",
+    "body": [
+      "${1:items}[${2:0}]"
+    ],
+    "description": "Index into an array"
+  },
+  "Lion Print": {
+    "prefix": "print",
+    "body": [
+      "print(${1:value})"
+    ],
+    "description": "Print a value to stdout"
+  },
+  "Lion Read Text": {
+    "prefix": "readtext",
+    "body": [
+      "let ${1:contents} = read_text(\"${2:path.txt}\")"
+    ],
+    "description": "Read a file into a string"
+  },
+  "Lion Write Text": {
+    "prefix": "writetext",
+    "body": [
+      "write_text(\"${1:path.txt}\", ${2:contents})"
+    ],
+    "description": "Write a string to a file"
+  },
+  "Lion HTTP GET": {
+    "prefix": "httpget",
+    "body": [
+      "let ${1:body} = http_get(\"${2:http://example.com}\")",
+      "print(${1:body})"
+    ],
+    "description": "Fetch an HTTP URL"
+  },
+  "Lion HTTP POST": {
+    "prefix": "httppost",
+    "body": [
+      "let ${1:body} = http_post(\"${2:http://example.com}\", ${3:payload})"
+    ],
+    "description": "POST text to an HTTP URL and return the response body"
+  },
+  "Lion JSON Get": {
+    "prefix": "jsonget",
+    "body": [
+      "let ${1:value} = json_get(${2:text}, \"${3:key}\")"
+    ],
+    "description": "Extract a top-level JSON field from a JSON string"
+  },
+  "Lion HTTP Get JSON": {
+    "prefix": "httpgetjson",
+    "body": [
+      "let ${1:value} = http_get_json(\"${2:http://example.com}\", \"${3:key}\")"
+    ],
+    "description": "Fetch JSON over HTTP and extract a top-level key"
+  },
+  "Lion HTTP Get JSON Path": {
+    "prefix": "httpjsonpath",
+    "body": [
+      "let ${1:value} = http_get_json_path(\"${2:http://example.com/api}\", \"${3:data.0.name}\")"
+    ],
+    "description": "Fetch JSON over HTTP and extract a nested dotted path"
+  },
+  "Lion JSON Int": {
+    "prefix": "jsongetint",
+    "body": [
+      "let ${1:value} = json_get_int(${2:text}, \"${3:key}\")"
+    ],
+    "description": "Extract a top-level integer field from JSON"
+  },
+  "Lion JSON Path": {
+    "prefix": "jsonpath",
+    "body": [
+      "let ${1:value} = json_path(${2:text}, \"${3:user.name}\")"
+    ],
+    "description": "Extract a nested JSON value by dotted path"
+  },
+  "Lion JSON Bool": {
+    "prefix": "jsongetbool",
+    "body": [
+      "let ${1:value} = json_get_bool(${2:text}, \"${3:key}\")"
+    ],
+    "description": "Extract a top-level boolean field from JSON"
+  },
+  "Lion Web Server": {
+    "prefix": "webserver",
+    "body": [
+      "fn main():",
+      "    server_bind(\"127.0.0.1\", ${1:8080})",
+      "    while server_next():",
+      "        if server_path() == \"/\":",
+      "            server_reply_html(200, \"<h1>Lion</h1>\")",
+      "        elif server_path() == \"/api\":",
+      "            server_reply_json(200, json_str(\"name\", \"lion\"))",
+      "        elif server_path() == \"/hello\":",
+      "            let name = server_query(\"name\")",
+      "            server_reply_with_type(200, \"text/plain\", concat(\"hello \", name))",
+      "        else:",
+      "            server_reply(404, \"not found\")"
+    ],
+    "description": "Create a small Lion web server"
+  },
+  "Lion SQLite Demo": {
+    "prefix": "sqlite",
+    "body": [
+      "db_open(\"${1:app.db}\")",
+      "db_exec(\"CREATE TABLE IF NOT EXISTS ${2:notes} (name TEXT)\")",
+      "db_exec_param(\"INSERT INTO ${2:notes} (name) VALUES (?)\", \"${3:lion}\")",
+      "let ${4:count} = db_query_int(\"SELECT COUNT(*) FROM ${2:notes}\")",
+      "let ${5:row} = db_query_json(\"SELECT rowid AS id, name FROM ${2:notes} ORDER BY rowid DESC LIMIT 1\")",
+      "db_close()"
+    ],
+    "description": "Open SQLite, create a table, insert a row, and query a count"
+  },
+  "Lion Len": {
+    "prefix": "len",
+    "body": [
+      "let ${1:n} = len(${2:text})"
+    ],
+    "description": "Get the length of a string"
+  },
+  "Lion Concat": {
+    "prefix": "concat",
+    "body": [
+      "let ${1:result} = concat(${2:left}, ${3:right})"
+    ],
+    "description": "Concatenate two strings"
+  },
+  "Lion Trim": {
+    "prefix": "trim",
+    "body": [
+      "let ${1:result} = trim(${2:text})"
+    ],
+    "description": "Trim leading and trailing whitespace"
+  },
+  "Lion Contains": {
+    "prefix": "contains",
+    "body": [
+      "let ${1:found} = contains(${2:text}, \"${3:needle}\")"
+    ],
+    "description": "Check whether a string contains a substring"
+  },
+  "Lion To String": {
+    "prefix": "tostring",
+    "body": [
+      "let ${1:s} = to_string(${2:value})"
+    ],
+    "description": "Convert a value to a string"
+  },
+  "Lion To Int": {
+    "prefix": "toint",
+    "body": [
+      "let ${1:n} = to_int(${2:value})"
+    ],
+    "description": "Convert a string or integer to an integer"
+  }
+}

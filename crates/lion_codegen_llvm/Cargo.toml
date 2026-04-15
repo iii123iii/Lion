@@ -1,0 +1,18 @@
+[package]
+name = "lion_codegen_llvm"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+lion_ast = { path = "../lion_ast" }
+lion_hir = { path = "../lion_hir" }
+lion_mir = { path = "../lion_mir" }
+lion_types = { path = "../lion_types" }
+prettyplease = "0.2.37"
+proc-macro2 = "1.0.103"
+quote = "1.0.42"
+syn = { version = "2.0.111", features = ["full", "parsing"] }
+thiserror.workspace = true
+
+[dev-dependencies]
+insta = "1.44.1"
