@@ -14,8 +14,8 @@ pub enum Commands {
     New(NewArgs),
     Build(BuildArgs),
     Run(RunArgs),
-    Check,
-    Test,
+    Check(ProjectArgs),
+    Test(ProjectArgs),
     Repl,
     Fmt(FmtArgs),
     Lsp,
@@ -41,6 +41,8 @@ pub struct BuildArgs {
     pub lib: bool,
     #[arg(long)]
     pub verbose: bool,
+    #[arg(value_name = "PATH")]
+    pub path: Option<PathBuf>,
 }
 
 #[derive(Copy, Clone, Debug, Eq, PartialEq, ValueEnum)]
@@ -60,6 +62,14 @@ pub struct RunArgs {
     pub lib: bool,
     #[arg(long)]
     pub verbose: bool,
+    #[arg(value_name = "PATH")]
+    pub path: Option<PathBuf>,
+}
+
+#[derive(Args, Clone)]
+pub struct ProjectArgs {
+    #[arg(value_name = "PATH")]
+    pub path: Option<PathBuf>,
 }
 
 #[derive(Args)]

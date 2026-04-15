@@ -52,22 +52,72 @@ pub struct BasicBlock {
 
 #[derive(Debug, Clone)]
 pub enum MirInst {
-    ConstString { dst: LocalId, value: String, span: Span },
-    ConstInt { dst: LocalId, value: i64, span: Span },
-    ConstBool { dst: LocalId, value: bool, span: Span },
-    Copy { dst: LocalId, src: LocalId, span: Span },
-    Array { dst: LocalId, items: Vec<LocalId>, span: Span },
-    BuiltinCall { dst: LocalId, builtin: Builtin, args: Vec<LocalId>, span: Span },
-    UserCall { dst: LocalId, callee: FnId, args: Vec<LocalId>, span: Span },
-    Index { dst: LocalId, target: LocalId, index: LocalId, span: Span },
-    BinOp { dst: LocalId, op: BinOp, left: LocalId, right: LocalId, span: Span },
-    UnaryOp { dst: LocalId, op: UnaryOp, src: LocalId, span: Span },
+    ConstString {
+        dst: LocalId,
+        value: String,
+        span: Span,
+    },
+    ConstInt {
+        dst: LocalId,
+        value: i64,
+        span: Span,
+    },
+    ConstBool {
+        dst: LocalId,
+        value: bool,
+        span: Span,
+    },
+    Copy {
+        dst: LocalId,
+        src: LocalId,
+        span: Span,
+    },
+    Array {
+        dst: LocalId,
+        items: Vec<LocalId>,
+        span: Span,
+    },
+    BuiltinCall {
+        dst: LocalId,
+        builtin: Builtin,
+        args: Vec<LocalId>,
+        span: Span,
+    },
+    UserCall {
+        dst: LocalId,
+        callee: FnId,
+        args: Vec<LocalId>,
+        span: Span,
+    },
+    Index {
+        dst: LocalId,
+        target: LocalId,
+        index: LocalId,
+        span: Span,
+    },
+    BinOp {
+        dst: LocalId,
+        op: BinOp,
+        left: LocalId,
+        right: LocalId,
+        span: Span,
+    },
+    UnaryOp {
+        dst: LocalId,
+        op: UnaryOp,
+        src: LocalId,
+        span: Span,
+    },
 }
 
 #[derive(Debug, Clone)]
 pub enum MirTerminator {
     Goto(BlockId),
-    Branch { cond: LocalId, then_bb: BlockId, else_bb: BlockId },
+    Branch {
+        cond: LocalId,
+        then_bb: BlockId,
+        else_bb: BlockId,
+    },
     Return(Option<LocalId>),
     Unreachable,
 }
@@ -181,16 +231,30 @@ impl FunctionBuilder {
     fn lower_stmt(&mut self, stmt: &TypedStmt) {
         self.ensure_open_block();
         match &stmt.kind {
-            TypedStmtKind::Let { binding, name, ty, value, .. } => {
+            TypedStmtKind::Let {
+                binding,
+                name,
+                ty,
+                value,
+                ..
+            } => {
                 let local = self.new_local(name, ty.clone(), MirLocalKind::UserLocal);
                 self.binding_locals.insert(*binding, local);
                 let src = self.lower_expr(value);
-                self.push_inst(MirInst::Copy { dst: local, src, span: stmt.span });
+                self.push_inst(MirInst::Copy {
+                    dst: local,
+                    src,
+                    span: stmt.span,
+                });
             }
             TypedStmtKind::Assign { binding, value } => {
                 let dst = self.binding_locals[binding];
                 let src = self.lower_expr(value);
-                self.push_inst(MirInst::Copy { dst, src, span: stmt.span });
+                self.push_inst(MirInst::Copy {
+                    dst,
+                    src,
+                    span: stmt.span,
+                });
             }
             TypedStmtKind::Print(expr) => {
                 let value = self.lower_expr(expr);
@@ -209,13 +273,22 @@ impl FunctionBuilder {
                 let value = expr.as_ref().map(|expr| self.lower_expr(expr));
                 self.current_mut().terminator = MirTerminator::Return(value);
             }
-            TypedStmtKind::If { condition, then_body, elif_branches, else_body } => {
+            TypedStmtKind::If {
+                condition,
+                then_body,
+                elif_branches,
+                else_body,
+            } => {
                 self.lower_if(condition, then_body, elif_branches, else_body.as_deref());
             }
             TypedStmtKind::While { condition, body } => self.lower_while(condition, body),
-            TypedStmtKind::For { binding, name, item_ty, iter, body } => {
-                self.lower_for(*binding, name, item_ty.clone(), iter, body)
-            }
+            TypedStmtKind::For {
+                binding,
+                name,
+                item_ty,
+                iter,
+                body,
+            } => self.lower_for(*binding, name, item_ty.clone(), iter, body),
             TypedStmtKind::Break => {
                 if let Some((break_bb, _)) = self.loop_stack.last().copied() {
                     self.current_mut().terminator = MirTerminator::Goto(break_bb);
@@ -240,7 +313,11 @@ impl FunctionBuilder {
         let else_bb = self.new_block();
         let join_bb = self.new_block();
         let cond = self.lower_expr(condition);
-        self.current_mut().terminator = MirTerminator::Branch { cond, then_bb, else_bb };
+        self.current_mut().terminator = MirTerminator::Branch {
+            cond,
+            then_bb,
+            else_bb,
+        };
 
         self.set_current(then_bb);
         self.lower_stmts(then_body);
@@ -296,15 +373,25 @@ impl FunctionBuilder {
         iter: &TypedExpr,
         body: &[TypedStmt],
     ) {
-        let iter_local = self.new_local(&format!("{name}_iter"), iter.ty.clone(), MirLocalKind::Temp);
-        let index_local = self.new_local(&format!("{name}_index"), Type::Integer, MirLocalKind::Temp);
+        let iter_local =
+            self.new_local(&format!("{name}_iter"), iter.ty.clone(), MirLocalKind::Temp);
+        let index_local =
+            self.new_local(&format!("{name}_index"), Type::Integer, MirLocalKind::Temp);
         let len_local = self.new_local(&format!("{name}_len"), Type::Integer, MirLocalKind::Temp);
         let item_local = self.new_local(name, item_ty, MirLocalKind::UserLocal);
         self.binding_locals.insert(binding, item_local);
 
         let iter_value = self.lower_expr(iter);
-        self.push_inst(MirInst::Copy { dst: iter_local, src: iter_value, span: iter.span });
-        self.push_inst(MirInst::ConstInt { dst: index_local, value: 0, span: iter.span });
+        self.push_inst(MirInst::Copy {
+            dst: iter_local,
+            src: iter_value,
+            span: iter.span,
+        });
+        self.push_inst(MirInst::ConstInt {
+            dst: index_local,
+            value: 0,
+            span: iter.span,
+        });
         self.push_inst(MirInst::BuiltinCall {
             dst: len_local,
             builtin: Builtin::Len,
@@ -345,7 +432,11 @@ impl FunctionBuilder {
         if matches!(self.current().terminator, MirTerminator::Unreachable) {
             let one = self.new_temp(Type::Integer);
             let next = self.new_temp(Type::Integer);
-            self.push_inst(MirInst::ConstInt { dst: one, value: 1, span: iter.span });
+            self.push_inst(MirInst::ConstInt {
+                dst: one,
+                value: 1,
+                span: iter.span,
+            });
             self.push_inst(MirInst::BinOp {
                 dst: next,
                 op: BinOp::Add,
@@ -353,7 +444,11 @@ impl FunctionBuilder {
                 right: one,
                 span: iter.span,
             });
-            self.push_inst(MirInst::Copy { dst: index_local, src: next, span: iter.span });
+            self.push_inst(MirInst::Copy {
+                dst: index_local,
+                src: next,
+                span: iter.span,
+            });
             self.current_mut().terminator = MirTerminator::Goto(cond_bb);
         }
 
@@ -364,56 +459,107 @@ impl FunctionBuilder {
         match &expr.kind {
             TypedExprKind::String(value) => {
                 let dst = self.new_temp(expr.ty.clone());
-                self.push_inst(MirInst::ConstString { dst, value: value.clone(), span: expr.span });
+                self.push_inst(MirInst::ConstString {
+                    dst,
+                    value: value.clone(),
+                    span: expr.span,
+                });
                 dst
             }
             TypedExprKind::Integer(value) => {
                 let dst = self.new_temp(expr.ty.clone());
-                self.push_inst(MirInst::ConstInt { dst, value: *value, span: expr.span });
+                self.push_inst(MirInst::ConstInt {
+                    dst,
+                    value: *value,
+                    span: expr.span,
+                });
                 dst
             }
             TypedExprKind::Bool(value) => {
                 let dst = self.new_temp(expr.ty.clone());
-                self.push_inst(MirInst::ConstBool { dst, value: *value, span: expr.span });
+                self.push_inst(MirInst::ConstBool {
+                    dst,
+                    value: *value,
+                    span: expr.span,
+                });
                 dst
             }
             TypedExprKind::Array(items) => {
-                let items = items.iter().map(|item| self.lower_expr(item)).collect::<Vec<_>>();
+                let items = items
+                    .iter()
+                    .map(|item| self.lower_expr(item))
+                    .collect::<Vec<_>>();
                 let dst = self.new_temp(expr.ty.clone());
-                self.push_inst(MirInst::Array { dst, items, span: expr.span });
+                self.push_inst(MirInst::Array {
+                    dst,
+                    items,
+                    span: expr.span,
+                });
                 dst
             }
             TypedExprKind::Binding(binding) => self.binding_locals[binding],
             TypedExprKind::UserCall { callee, args } => {
                 let dst = self.new_temp(expr.ty.clone());
-                let args = args.iter().map(|arg| self.lower_expr(arg)).collect::<Vec<_>>();
-                self.push_inst(MirInst::UserCall { dst, callee: *callee, args, span: expr.span });
+                let args = args
+                    .iter()
+                    .map(|arg| self.lower_expr(arg))
+                    .collect::<Vec<_>>();
+                self.push_inst(MirInst::UserCall {
+                    dst,
+                    callee: *callee,
+                    args,
+                    span: expr.span,
+                });
                 dst
             }
             TypedExprKind::BuiltinCall { builtin, args } => {
                 let dst = self.new_temp(expr.ty.clone());
-                let args = args.iter().map(|arg| self.lower_expr(arg)).collect::<Vec<_>>();
-                self.push_inst(MirInst::BuiltinCall { dst, builtin: *builtin, args, span: expr.span });
+                let args = args
+                    .iter()
+                    .map(|arg| self.lower_expr(arg))
+                    .collect::<Vec<_>>();
+                self.push_inst(MirInst::BuiltinCall {
+                    dst,
+                    builtin: *builtin,
+                    args,
+                    span: expr.span,
+                });
                 dst
             }
             TypedExprKind::Index { target, index } => {
                 let dst = self.new_temp(expr.ty.clone());
                 let target = self.lower_expr(target);
                 let index = self.lower_expr(index);
-                self.push_inst(MirInst::Index { dst, target, index, span: expr.span });
+                self.push_inst(MirInst::Index {
+                    dst,
+                    target,
+                    index,
+                    span: expr.span,
+                });
                 dst
             }
             TypedExprKind::BinOp { op, left, right } => {
                 let dst = self.new_temp(expr.ty.clone());
                 let left = self.lower_expr(left);
                 let right = self.lower_expr(right);
-                self.push_inst(MirInst::BinOp { dst, op: op.clone(), left, right, span: expr.span });
+                self.push_inst(MirInst::BinOp {
+                    dst,
+                    op: op.clone(),
+                    left,
+                    right,
+                    span: expr.span,
+                });
                 dst
             }
             TypedExprKind::UnaryOp { op, expr: inner } => {
                 let dst = self.new_temp(expr.ty.clone());
                 let src = self.lower_expr(inner);
-                self.push_inst(MirInst::UnaryOp { dst, op: op.clone(), src, span: expr.span });
+                self.push_inst(MirInst::UnaryOp {
+                    dst,
+                    op: op.clone(),
+                    src,
+                    span: expr.span,
+                });
                 dst
             }
         }

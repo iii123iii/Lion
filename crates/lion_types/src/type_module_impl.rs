@@ -94,7 +94,11 @@ impl<'a> ModuleTyper<'a> {
             let mut local_types = HashMap::new();
             let mut mutability = HashMap::new();
             let Some(param_types) = fn_param_types.get(fn_id) else {
-                self.error("E0002", "missing function parameter types".to_string(), function.span);
+                self.error(
+                    "E0002",
+                    "missing function parameter types".to_string(),
+                    function.span,
+                );
                 continue;
             };
             for (param, ty) in function.params.iter().zip(param_types.iter()) {
@@ -184,7 +188,11 @@ impl<'a> ModuleTyper<'a> {
             }
             HirStmtKind::Assign { binding, value } => {
                 if !mutability.get(binding).copied().unwrap_or(false) {
-                    self.error("E0010", "assignment to immutable binding".to_string(), stmt.span);
+                    self.error(
+                        "E0010",
+                        "assignment to immutable binding".to_string(),
+                        stmt.span,
+                    );
                 }
                 let value_ty = self.infer_expr(
                     value,
@@ -198,7 +206,10 @@ impl<'a> ModuleTyper<'a> {
                 if old != Type::Error && value_ty != Type::Error && old != value_ty {
                     self.error(
                         "E0011",
-                        format!("type mismatch in assignment: expected {:?}, got {:?}", old, value_ty),
+                        format!(
+                            "type mismatch in assignment: expected {:?}, got {:?}",
+                            old, value_ty
+                        ),
                         stmt.span,
                     );
                 }
@@ -246,7 +257,11 @@ impl<'a> ModuleTyper<'a> {
                     fn_return_vars,
                 );
                 if cond_ty != Type::Bool && cond_ty != Type::Error {
-                    self.error("E0012", "if condition must be bool".to_string(), condition.span);
+                    self.error(
+                        "E0012",
+                        "if condition must be bool".to_string(),
+                        condition.span,
+                    );
                 }
 
                 let mut then_locals = local_types.clone();
@@ -273,7 +288,11 @@ impl<'a> ModuleTyper<'a> {
                         fn_return_vars,
                     );
                     if cond_ty != Type::Bool && cond_ty != Type::Error {
-                        self.error("E0013", "elif condition must be bool".to_string(), cond.span);
+                        self.error(
+                            "E0013",
+                            "elif condition must be bool".to_string(),
+                            cond.span,
+                        );
                     }
                     let mut branch_locals = local_types.clone();
                     let mut branch_mut = mutability.clone();
@@ -319,7 +338,11 @@ impl<'a> ModuleTyper<'a> {
                     fn_return_vars,
                 );
                 if cond_ty != Type::Bool && cond_ty != Type::Error {
-                    self.error("E0014", "while condition must be bool".to_string(), condition.span);
+                    self.error(
+                        "E0014",
+                        "while condition must be bool".to_string(),
+                        condition.span,
+                    );
                 }
                 let mut loop_locals = local_types.clone();
                 let mut loop_mut = mutability.clone();
@@ -336,7 +359,10 @@ impl<'a> ModuleTyper<'a> {
                 true
             }
             HirStmtKind::For {
-                binding, iter, body, ..
+                binding,
+                iter,
+                body,
+                ..
             } => {
                 let iter_ty = self.infer_expr(
                     iter,
@@ -394,10 +420,23 @@ impl<'a> ModuleTyper<'a> {
             HirExprKind::Array(items) => {
                 let mut item_ty = None;
                 for item in items {
-                    let ty = self.infer_expr(item, solver, local_types, fn_param_types, known_returns, fn_return_vars);
+                    let ty = self.infer_expr(
+                        item,
+                        solver,
+                        local_types,
+                        fn_param_types,
+                        known_returns,
+                        fn_return_vars,
+                    );
                     match &item_ty {
-                        Some(existing) if *existing != ty && ty != Type::Error && *existing != Type::Error => {
-                            self.error("E0020", "array items must share one type".to_string(), item.span);
+                        Some(existing)
+                            if *existing != ty && ty != Type::Error && *existing != Type::Error =>
+                        {
+                            self.error(
+                                "E0020",
+                                "array items must share one type".to_string(),
+                                item.span,
+                            );
                         }
                         None => item_ty = Some(ty),
                         _ => {}
@@ -405,18 +444,27 @@ impl<'a> ModuleTyper<'a> {
                 }
                 Type::Array(Box::new(item_ty.unwrap_or(Type::Error)))
             }
-            HirExprKind::Binding(binding) => local_types.get(binding).cloned().unwrap_or(Type::Error),
+            HirExprKind::Binding(binding) => {
+                local_types.get(binding).cloned().unwrap_or(Type::Error)
+            }
             HirExprKind::UserCall { callee, args } => {
                 let expected_params = fn_param_types.get(callee);
-                for (arg, expected) in args
-                    .iter()
-                    .zip(expected_params.into_iter().flatten())
-                {
-                    let actual = self.infer_expr(arg, solver, local_types, fn_param_types, known_returns, fn_return_vars);
+                for (arg, expected) in args.iter().zip(expected_params.into_iter().flatten()) {
+                    let actual = self.infer_expr(
+                        arg,
+                        solver,
+                        local_types,
+                        fn_param_types,
+                        known_returns,
+                        fn_return_vars,
+                    );
                     if actual != *expected && actual != Type::Error && *expected != Type::Error {
                         self.error(
                             "E0021",
-                            format!("argument type mismatch: expected {:?}, got {:?}", expected, actual),
+                            format!(
+                                "argument type mismatch: expected {:?}, got {:?}",
+                                expected, actual
+                            ),
                             arg.span,
                         );
                     }
@@ -460,10 +508,22 @@ impl<'a> ModuleTyper<'a> {
                 expr.span,
             ),
             HirExprKind::Index { target, index } => {
-                let target_ty =
-                    self.infer_expr(target, solver, local_types, fn_param_types, known_returns, fn_return_vars);
-                let index_ty =
-                    self.infer_expr(index, solver, local_types, fn_param_types, known_returns, fn_return_vars);
+                let target_ty = self.infer_expr(
+                    target,
+                    solver,
+                    local_types,
+                    fn_param_types,
+                    known_returns,
+                    fn_return_vars,
+                );
+                let index_ty = self.infer_expr(
+                    index,
+                    solver,
+                    local_types,
+                    fn_param_types,
+                    known_returns,
+                    fn_return_vars,
+                );
                 if index_ty != Type::Integer && index_ty != Type::Error {
                     self.error("E0023", "array index must be int".to_string(), index.span);
                 }
@@ -477,34 +537,83 @@ impl<'a> ModuleTyper<'a> {
                 }
             }
             HirExprKind::BinOp { op, left, right } => {
-                let left_ty = self.infer_expr(left, solver, local_types, fn_param_types, known_returns, fn_return_vars);
-                let right_ty = self.infer_expr(right, solver, local_types, fn_param_types, known_returns, fn_return_vars);
+                let left_ty = self.infer_expr(
+                    left,
+                    solver,
+                    local_types,
+                    fn_param_types,
+                    known_returns,
+                    fn_return_vars,
+                );
+                let right_ty = self.infer_expr(
+                    right,
+                    solver,
+                    local_types,
+                    fn_param_types,
+                    known_returns,
+                    fn_return_vars,
+                );
                 match op {
-                    lion_ast::BinOp::Add if left_ty == Type::Integer && right_ty == Type::Integer => Type::Integer,
-                    lion_ast::BinOp::Add if left_ty == Type::String && right_ty == Type::String => Type::String,
-                    lion_ast::BinOp::Sub | lion_ast::BinOp::Mul | lion_ast::BinOp::Div | lion_ast::BinOp::Mod
-                        if left_ty == Type::Integer && right_ty == Type::Integer => Type::Integer,
-                    lion_ast::BinOp::Eq | lion_ast::BinOp::NotEq if left_ty == right_ty => Type::Bool,
+                    lion_ast::BinOp::Add
+                        if left_ty == Type::Integer && right_ty == Type::Integer =>
+                    {
+                        Type::Integer
+                    }
+                    lion_ast::BinOp::Add if left_ty == Type::String && right_ty == Type::String => {
+                        Type::String
+                    }
+                    lion_ast::BinOp::Sub
+                    | lion_ast::BinOp::Mul
+                    | lion_ast::BinOp::Div
+                    | lion_ast::BinOp::Mod
+                        if left_ty == Type::Integer && right_ty == Type::Integer =>
+                    {
+                        Type::Integer
+                    }
+                    lion_ast::BinOp::Eq | lion_ast::BinOp::NotEq if left_ty == right_ty => {
+                        Type::Bool
+                    }
                     lion_ast::BinOp::Lt
                     | lion_ast::BinOp::Gt
                     | lion_ast::BinOp::LtEq
                     | lion_ast::BinOp::GtEq
-                        if left_ty == Type::Integer && right_ty == Type::Integer => Type::Bool,
+                        if left_ty == Type::Integer && right_ty == Type::Integer =>
+                    {
+                        Type::Bool
+                    }
                     lion_ast::BinOp::And | lion_ast::BinOp::Or
-                        if left_ty == Type::Bool && right_ty == Type::Bool => Type::Bool,
+                        if left_ty == Type::Bool && right_ty == Type::Bool =>
+                    {
+                        Type::Bool
+                    }
                     _ => {
-                        self.error("E0025", "invalid operands for operator".to_string(), expr.span);
+                        self.error(
+                            "E0025",
+                            "invalid operands for operator".to_string(),
+                            expr.span,
+                        );
                         Type::Error
                     }
                 }
             }
             HirExprKind::UnaryOp { op, expr: inner } => {
-                let inner_ty = self.infer_expr(inner, solver, local_types, fn_param_types, known_returns, fn_return_vars);
+                let inner_ty = self.infer_expr(
+                    inner,
+                    solver,
+                    local_types,
+                    fn_param_types,
+                    known_returns,
+                    fn_return_vars,
+                );
                 match op {
                     lion_ast::UnaryOp::Neg if inner_ty == Type::Integer => Type::Integer,
                     lion_ast::UnaryOp::Not if inner_ty == Type::Bool => Type::Bool,
                     _ => {
-                        self.error("E0026", "invalid operand for unary operator".to_string(), expr.span);
+                        self.error(
+                            "E0026",
+                            "invalid operand for unary operator".to_string(),
+                            expr.span,
+                        );
                         Type::Error
                     }
                 }
@@ -527,12 +636,25 @@ impl<'a> ModuleTyper<'a> {
     ) -> Type {
         let arg_types = args
             .iter()
-            .map(|arg| self.infer_expr(arg, solver, local_types, fn_param_types, known_returns, fn_return_vars))
+            .map(|arg| {
+                self.infer_expr(
+                    arg,
+                    solver,
+                    local_types,
+                    fn_param_types,
+                    known_returns,
+                    fn_return_vars,
+                )
+            })
             .collect::<Vec<_>>();
         builtin_signature(builtin, &arg_types, span, self)
     }
-    
-    fn type_function(&mut self, function: &HirFunction, return_types: &HashMap<FnId, Type>) -> TypedFunction {
+
+    fn type_function(
+        &mut self,
+        function: &HirFunction,
+        return_types: &HashMap<FnId, Type>,
+    ) -> TypedFunction {
         let mut bindings = HashMap::new();
         let params = function
             .params
@@ -558,7 +680,10 @@ impl<'a> ModuleTyper<'a> {
             name: function.name.clone(),
             params,
             body,
-            return_type: return_types.get(&function.id).cloned().unwrap_or(Type::Error),
+            return_type: return_types
+                .get(&function.id)
+                .cloned()
+                .unwrap_or(Type::Error),
             span: function.span,
         }
     }
@@ -570,7 +695,12 @@ impl<'a> ModuleTyper<'a> {
         return_types: &HashMap<FnId, Type>,
     ) -> TypedStmt {
         let kind = match &stmt.kind {
-            HirStmtKind::Let { binding, name, mutable, value } => {
+            HirStmtKind::Let {
+                binding,
+                name,
+                mutable,
+                value,
+            } => {
                 let value = self.type_expr(value, bindings, return_types);
                 bindings.insert(*binding, value.ty.clone());
                 TypedStmtKind::Let {
@@ -585,16 +715,29 @@ impl<'a> ModuleTyper<'a> {
                 binding: *binding,
                 value: self.type_expr(value, bindings, return_types),
             },
-            HirStmtKind::Print(expr) => TypedStmtKind::Print(self.type_expr(expr, bindings, return_types)),
+            HirStmtKind::Print(expr) => {
+                TypedStmtKind::Print(self.type_expr(expr, bindings, return_types))
+            }
             HirStmtKind::Return(expr) => TypedStmtKind::Return(
-                expr.as_ref().map(|expr| self.type_expr(expr, bindings, return_types)),
+                expr.as_ref()
+                    .map(|expr| self.type_expr(expr, bindings, return_types)),
             ),
-            HirStmtKind::Expr(expr) => TypedStmtKind::Expr(self.type_expr(expr, bindings, return_types)),
-            HirStmtKind::If { condition, then_body, elif_branches, else_body } => TypedStmtKind::If {
+            HirStmtKind::Expr(expr) => {
+                TypedStmtKind::Expr(self.type_expr(expr, bindings, return_types))
+            }
+            HirStmtKind::If {
+                condition,
+                then_body,
+                elif_branches,
+                else_body,
+            } => TypedStmtKind::If {
                 condition: self.type_expr(condition, bindings, return_types),
                 then_body: {
                     let mut local = bindings.clone();
-                    then_body.iter().map(|stmt| self.type_stmt(stmt, &mut local, return_types)).collect()
+                    then_body
+                        .iter()
+                        .map(|stmt| self.type_stmt(stmt, &mut local, return_types))
+                        .collect()
                 },
                 elif_branches: elif_branches
                     .iter()
@@ -602,23 +745,34 @@ impl<'a> ModuleTyper<'a> {
                         let mut local = bindings.clone();
                         (
                             self.type_expr(cond, bindings, return_types),
-                            body.iter().map(|stmt| self.type_stmt(stmt, &mut local, return_types)).collect(),
+                            body.iter()
+                                .map(|stmt| self.type_stmt(stmt, &mut local, return_types))
+                                .collect(),
                         )
                     })
                     .collect(),
                 else_body: else_body.as_ref().map(|body| {
                     let mut local = bindings.clone();
-                    body.iter().map(|stmt| self.type_stmt(stmt, &mut local, return_types)).collect()
+                    body.iter()
+                        .map(|stmt| self.type_stmt(stmt, &mut local, return_types))
+                        .collect()
                 }),
             },
             HirStmtKind::While { condition, body } => TypedStmtKind::While {
                 condition: self.type_expr(condition, bindings, return_types),
                 body: {
                     let mut local = bindings.clone();
-                    body.iter().map(|stmt| self.type_stmt(stmt, &mut local, return_types)).collect()
+                    body.iter()
+                        .map(|stmt| self.type_stmt(stmt, &mut local, return_types))
+                        .collect()
                 },
             },
-            HirStmtKind::For { binding, name, iter, body } => {
+            HirStmtKind::For {
+                binding,
+                name,
+                iter,
+                body,
+            } => {
                 let iter = self.type_expr(iter, bindings, return_types);
                 let item_ty = match &iter.ty {
                     Type::Array(item) => item.as_ref().clone(),
@@ -631,13 +785,19 @@ impl<'a> ModuleTyper<'a> {
                     name: name.clone(),
                     item_ty,
                     iter,
-                    body: body.iter().map(|stmt| self.type_stmt(stmt, &mut local, return_types)).collect(),
+                    body: body
+                        .iter()
+                        .map(|stmt| self.type_stmt(stmt, &mut local, return_types))
+                        .collect(),
                 }
             }
             HirStmtKind::Break => TypedStmtKind::Break,
             HirStmtKind::Continue => TypedStmtKind::Continue,
         };
-        TypedStmt { span: stmt.span, kind }
+        TypedStmt {
+            span: stmt.span,
+            kind,
+        }
     }
 
     fn type_expr(
@@ -651,16 +811,25 @@ impl<'a> ModuleTyper<'a> {
             HirExprKind::Integer(value) => TypedExprKind::Integer(*value),
             HirExprKind::Bool(value) => TypedExprKind::Bool(*value),
             HirExprKind::Array(items) => TypedExprKind::Array(
-                items.iter().map(|item| self.type_expr(item, bindings, return_types)).collect(),
+                items
+                    .iter()
+                    .map(|item| self.type_expr(item, bindings, return_types))
+                    .collect(),
             ),
             HirExprKind::Binding(binding) => TypedExprKind::Binding(*binding),
             HirExprKind::UserCall { callee, args } => TypedExprKind::UserCall {
                 callee: *callee,
-                args: args.iter().map(|arg| self.type_expr(arg, bindings, return_types)).collect(),
+                args: args
+                    .iter()
+                    .map(|arg| self.type_expr(arg, bindings, return_types))
+                    .collect(),
             },
             HirExprKind::BuiltinCall { builtin, args } => TypedExprKind::BuiltinCall {
                 builtin: *builtin,
-                args: args.iter().map(|arg| self.type_expr(arg, bindings, return_types)).collect(),
+                args: args
+                    .iter()
+                    .map(|arg| self.type_expr(arg, bindings, return_types))
+                    .collect(),
             },
             HirExprKind::Index { target, index } => TypedExprKind::Index {
                 target: Box::new(self.type_expr(target, bindings, return_types)),
@@ -677,7 +846,12 @@ impl<'a> ModuleTyper<'a> {
             },
         };
         let ty = self.expr_type(expr, bindings, return_types);
-        TypedExpr { id: expr.id, span: expr.span, ty, kind }
+        TypedExpr {
+            id: expr.id,
+            span: expr.span,
+            ty,
+            kind,
+        }
     }
 
     fn expr_type(
@@ -695,27 +869,40 @@ impl<'a> ModuleTyper<'a> {
                 .map(|first| Type::Array(Box::new(self.expr_type(first, bindings, return_types))))
                 .unwrap_or(Type::Error),
             HirExprKind::Binding(binding) => bindings.get(binding).cloned().unwrap_or(Type::Error),
-            HirExprKind::UserCall { callee, .. } => return_types.get(callee).cloned().unwrap_or(Type::Error),
+            HirExprKind::UserCall { callee, .. } => {
+                return_types.get(callee).cloned().unwrap_or(Type::Error)
+            }
             HirExprKind::BuiltinCall { builtin, args } => builtin_signature(
                 *builtin,
-                &args.iter().map(|arg| self.expr_type(arg, bindings, return_types)).collect::<Vec<_>>(),
+                &args
+                    .iter()
+                    .map(|arg| self.expr_type(arg, bindings, return_types))
+                    .collect::<Vec<_>>(),
                 expr.span,
                 self,
             ),
-            HirExprKind::Index { target, .. } => match self.expr_type(target, bindings, return_types) {
-                Type::Array(item) => *item,
-                _ => Type::Error,
-            },
+            HirExprKind::Index { target, .. } => {
+                match self.expr_type(target, bindings, return_types) {
+                    Type::Array(item) => *item,
+                    _ => Type::Error,
+                }
+            }
             HirExprKind::BinOp { op, left, right } => {
                 let left = self.expr_type(left, bindings, return_types);
                 let right = self.expr_type(right, bindings, return_types);
                 match op {
-                    lion_ast::BinOp::Add if left == Type::String && right == Type::String => Type::String,
+                    lion_ast::BinOp::Add if left == Type::String && right == Type::String => {
+                        Type::String
+                    }
                     lion_ast::BinOp::Add
                     | lion_ast::BinOp::Sub
                     | lion_ast::BinOp::Mul
                     | lion_ast::BinOp::Div
-                    | lion_ast::BinOp::Mod if left == Type::Integer && right == Type::Integer => Type::Integer,
+                    | lion_ast::BinOp::Mod
+                        if left == Type::Integer && right == Type::Integer =>
+                    {
+                        Type::Integer
+                    }
                     lion_ast::BinOp::Eq
                     | lion_ast::BinOp::NotEq
                     | lion_ast::BinOp::Lt
@@ -811,9 +998,9 @@ fn builtin_signature(
             }
         }
         WriteText | AppendText | HttpPost | HttpPut | HttpPostJson | HttpPutJson | HttpPatch
-        | JsonGet | JsonGetInt | JsonGetBool | JsonHasKey | JsonPath | JsonPathInt | JsonPathBool
-        | Contains | StartsWith | EndsWith | SplitFirst | SplitLast | IndexOf | CountSubstr
-        | EnvSet => {
+        | JsonGet | JsonGetInt | JsonGetBool | JsonHasKey | JsonPath | JsonPathInt
+        | JsonPathBool | Contains | StartsWith | EndsWith | SplitFirst | SplitLast | IndexOf
+        | CountSubstr | EnvSet => {
             let returns = match builtin {
                 JsonGetInt => Type::Integer,
                 JsonGetBool | JsonHasKey | Contains | StartsWith | EndsWith => Type::Bool,
@@ -825,7 +1012,12 @@ fn builtin_signature(
             returns
         }
         Replace => {
-            expect_types(args, &[Type::String, Type::String, Type::String], span, typer);
+            expect_types(
+                args,
+                &[Type::String, Type::String, Type::String],
+                span,
+                typer,
+            );
             Type::String
         }
         ServerHeader | ServerQuery => {
@@ -849,7 +1041,12 @@ fn builtin_signature(
             Type::Integer
         }
         JsonArrayItem => {
-            expect_types(args, &[Type::String, Type::String, Type::Integer], span, typer);
+            expect_types(
+                args,
+                &[Type::String, Type::String, Type::Integer],
+                span,
+                typer,
+            );
             Type::String
         }
         JsonKeys => {
@@ -884,7 +1081,13 @@ fn builtin_signature(
             Type::Unit
         }
         DbExec => {
-            expect_handle_optional(args, &[Type::Db, Type::String], &[Type::String], span, typer);
+            expect_handle_optional(
+                args,
+                &[Type::Db, Type::String],
+                &[Type::String],
+                span,
+                typer,
+            );
             Type::Unit
         }
         DbExecParam => {
@@ -908,11 +1111,23 @@ fn builtin_signature(
             Type::Unit
         }
         DbQueryStr => {
-            expect_handle_optional(args, &[Type::Db, Type::String], &[Type::String], span, typer);
+            expect_handle_optional(
+                args,
+                &[Type::Db, Type::String],
+                &[Type::String],
+                span,
+                typer,
+            );
             Type::String
         }
         DbQueryInt => {
-            expect_handle_optional(args, &[Type::Db, Type::String], &[Type::String], span, typer);
+            expect_handle_optional(
+                args,
+                &[Type::Db, Type::String],
+                &[Type::String],
+                span,
+                typer,
+            );
             Type::Integer
         }
         DbQueryParam => {
@@ -937,14 +1152,26 @@ fn builtin_signature(
         }
         DbRows | DbLastInsertId | DbChanges => {
             if matches!(builtin, DbRows) {
-                expect_handle_optional(args, &[Type::Db, Type::String], &[Type::String], span, typer);
+                expect_handle_optional(
+                    args,
+                    &[Type::Db, Type::String],
+                    &[Type::String],
+                    span,
+                    typer,
+                );
             } else {
                 expect_handle_optional(args, &[Type::Db], &[], span, typer);
             }
             Type::Integer
         }
         DbQueryJson => {
-            expect_handle_optional(args, &[Type::Db, Type::String], &[Type::String], span, typer);
+            expect_handle_optional(
+                args,
+                &[Type::Db, Type::String],
+                &[Type::String],
+                span,
+                typer,
+            );
             Type::String
         }
         Len => {
@@ -956,7 +1183,12 @@ fn builtin_signature(
             Type::String
         }
         Substr => {
-            expect_types(args, &[Type::String, Type::Integer, Type::Integer], span, typer);
+            expect_types(
+                args,
+                &[Type::String, Type::Integer, Type::Integer],
+                span,
+                typer,
+            );
             Type::String
         }
         Repeat | CharAt => {
@@ -964,7 +1196,12 @@ fn builtin_signature(
             Type::String
         }
         PadLeft | PadRight => {
-            expect_types(args, &[Type::String, Type::Integer, Type::String], span, typer);
+            expect_types(
+                args,
+                &[Type::String, Type::Integer, Type::String],
+                span,
+                typer,
+            );
             Type::String
         }
         ToString => {
@@ -976,7 +1213,7 @@ fn builtin_signature(
             Type::Integer
         }
         ToBool => {
-            expect_arity(args, 1, span, typer);
+            expect_types(args, &[Type::String], span, typer);
             Type::Bool
         }
         Abs => {
@@ -988,7 +1225,12 @@ fn builtin_signature(
             Type::Integer
         }
         Clamp => {
-            expect_types(args, &[Type::Integer, Type::Integer, Type::Integer], span, typer);
+            expect_types(
+                args,
+                &[Type::Integer, Type::Integer, Type::Integer],
+                span,
+                typer,
+            );
             Type::Integer
         }
         Input | ArgsLen | TimeNow => {
@@ -1162,7 +1404,9 @@ fn compute_sccs(module: &HirModule) -> Vec<Vec<FnId>> {
         for next in &graph[node] {
             let next = next.0;
             if indices[next].is_none() {
-                strongconnect(next, index, graph, indices, lowlinks, stack, on_stack, components);
+                strongconnect(
+                    next, index, graph, indices, lowlinks, stack, on_stack, components,
+                );
                 lowlinks[node] = lowlinks[node].min(lowlinks[next]);
             } else if on_stack[next] {
                 lowlinks[node] = lowlinks[node].min(indices[next].unwrap_or(lowlinks[node]));
@@ -1209,7 +1453,12 @@ fn collect_calls_in_block(body: &[HirStmt], out: &mut Vec<FnId>) {
             | HirStmtKind::Print(value)
             | HirStmtKind::Expr(value) => collect_calls_in_expr(value, out),
             HirStmtKind::Return(Some(value)) => collect_calls_in_expr(value, out),
-            HirStmtKind::If { condition, then_body, elif_branches, else_body } => {
+            HirStmtKind::If {
+                condition,
+                then_body,
+                elif_branches,
+                else_body,
+            } => {
                 collect_calls_in_expr(condition, out);
                 collect_calls_in_block(then_body, out);
                 for (condition, body) in elif_branches {
@@ -1255,6 +1504,9 @@ fn collect_calls_in_expr(expr: &HirExpr, out: &mut Vec<FnId>) {
             collect_calls_in_expr(right, out);
         }
         HirExprKind::UnaryOp { expr, .. } => collect_calls_in_expr(expr, out),
-        HirExprKind::String(_) | HirExprKind::Integer(_) | HirExprKind::Bool(_) | HirExprKind::Binding(_) => {}
+        HirExprKind::String(_)
+        | HirExprKind::Integer(_)
+        | HirExprKind::Bool(_)
+        | HirExprKind::Binding(_) => {}
     }
 }

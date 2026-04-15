@@ -274,7 +274,10 @@ fn infer_call_type(
     Ok(Some(sig.return_type.clone()))
 }
 
-pub(crate) fn infer_builtin_call_type(builtin: Builtin, arg_types: &[Type]) -> Result<Option<Type>> {
+pub(crate) fn infer_builtin_call_type(
+    builtin: Builtin,
+    arg_types: &[Type],
+) -> Result<Option<Type>> {
     if let Some(ty) = builtin.simple_return_type() {
         match builtin {
             Builtin::Len => {
@@ -313,9 +316,7 @@ pub(crate) fn infer_builtin_call_type(builtin: Builtin, arg_types: &[Type]) -> R
             | Builtin::EnvGet
             | Builtin::InputPrompt
             | Builtin::ServerHeader
-            | Builtin::ServerQuery => {
-                ensure_types(builtin, arg_types, &[Type::String])?
-            }
+            | Builtin::ServerQuery => ensure_types(builtin, arg_types, &[Type::String])?,
             Builtin::Contains | Builtin::StartsWith | Builtin::EndsWith => {
                 ensure_types(builtin, arg_types, &[Type::String, Type::String])?
             }
@@ -385,7 +386,17 @@ pub(crate) fn infer_builtin_call_type(builtin: Builtin, arg_types: &[Type]) -> R
                     }
                 }
             }
-            Builtin::ToBool => ensure_arity(builtin, arg_types, 1)?,
+            Builtin::ToBool => {
+                ensure_arity(builtin, arg_types, 1)?;
+                match arg_types.first() {
+                    Some(Type::String) => {}
+                    other => {
+                        return Err(TypeError::Message {
+                            message: format!("to_bool expects string, got {:?}", other),
+                        });
+                    }
+                }
+            }
             Builtin::Abs => ensure_types(builtin, arg_types, &[Type::Integer])?,
             Builtin::Max
             | Builtin::Min
@@ -415,20 +426,17 @@ pub(crate) fn infer_builtin_call_type(builtin: Builtin, arg_types: &[Type]) -> R
             | Builtin::ServerReplyJson
             | Builtin::ServerReplyHtml
             | Builtin::DbExecIntParam => {
-                ensure_types(builtin, arg_types, &[Type::Integer, Type::String]).or_else(|_| {
-                    ensure_types(builtin, arg_types, &[Type::String, Type::Integer])
-                })?
+                ensure_types(builtin, arg_types, &[Type::Integer, Type::String])
+                    .or_else(|_| ensure_types(builtin, arg_types, &[Type::String, Type::Integer]))?
             }
             Builtin::ServerReplyWithType => ensure_types(
                 builtin,
                 arg_types,
                 &[Type::Integer, Type::String, Type::String],
             )?,
-            Builtin::DbExecParam => ensure_types(
-                builtin,
-                arg_types,
-                &[Type::String, Type::String],
-            )?,
+            Builtin::DbExecParam => {
+                ensure_types(builtin, arg_types, &[Type::String, Type::String])?
+            }
             Builtin::Clamp => ensure_types(
                 builtin,
                 arg_types,

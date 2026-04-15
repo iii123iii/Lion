@@ -1,5 +1,5 @@
 use lion_ast::Span;
-use lion_diagnostics::{Diagnostic, DiagnosticBundle, DiagnosticPhase, DiagnosticLabel, Severity};
+use lion_diagnostics::{Diagnostic, DiagnosticBundle, DiagnosticLabel, DiagnosticPhase, Severity};
 use thiserror::Error;
 
 #[derive(Debug, Error)]
@@ -12,7 +12,11 @@ pub enum ParseError {
         span: Span,
     },
     #[error("unexpected token at line {line}, column {column}")]
-    UnexpectedToken { line: usize, column: usize, span: Span },
+    UnexpectedToken {
+        line: usize,
+        column: usize,
+        span: Span,
+    },
 }
 
 impl ParseError {
@@ -37,7 +41,9 @@ impl ParseError {
                 notes: Vec::new(),
                 help: match *expected {
                     ":" => Some("expected `:` here".to_string()),
-                    "newline" => Some("end the statement before starting the next line".to_string()),
+                    "newline" => {
+                        Some("end the statement before starting the next line".to_string())
+                    }
                     _ => None,
                 },
             },

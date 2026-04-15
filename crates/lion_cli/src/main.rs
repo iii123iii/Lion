@@ -12,6 +12,8 @@ use crate::build::{
     LionCliError, NativeBuildOptions, build_project, build_project_with_options,
     compile_to_mir_with_path, compile_to_rust, load_project_source,
 };
+use std::path::{Path, PathBuf};
+
 use crate::cli::{BuildArgs, Cli, Commands, RunArgs, RunEngineArg};
 use crate::commands::{cmd_fmt, cmd_new, cmd_pkg};
 
@@ -30,28 +32,22 @@ fn real_main() -> std::result::Result<(), LionCliError> {
             message: error.to_string(),
         }),
         Commands::Build(args) => {
-            let root = std::env::current_dir().map_err(|error| LionCliError::InternalCompilerError {
-                message: error.to_string(),
-            })?;
+            let root = project_root(args.path.as_deref())?;
             let artifact = build_project(&root, args)?;
             println!("{}", artifact.display());
             Ok(())
         }
         Commands::Run(args) => run_command(args),
-        Commands::Check => {
-            let root = std::env::current_dir().map_err(|error| LionCliError::InternalCompilerError {
-                message: error.to_string(),
-            })?;
+        Commands::Check(args) => {
+            let root = project_root(args.path.as_deref())?;
             let (source, path) = load_project_source(&root)?;
             compile_to_mir_with_path(&source, &path)?;
             compile_to_rust(&source)?;
             println!("check succeeded");
             Ok(())
         }
-        Commands::Test => {
-            let root = std::env::current_dir().map_err(|error| LionCliError::InternalCompilerError {
-                message: error.to_string(),
-            })?;
+        Commands::Test(args) => {
+            let root = project_root(args.path.as_deref())?;
             let (source, path) = load_project_source(&root)?;
             compile_to_mir_with_path(&source, &path)?;
             compile_to_rust(&source)?;
@@ -65,12 +61,15 @@ fn real_main() -> std::result::Result<(), LionCliError> {
             message: error.to_string(),
         }),
         Commands::Lsp => {
-            let runtime =
-                tokio::runtime::Runtime::new().context("failed to create tokio runtime").map_err(|error| LionCliError::InternalCompilerError {
+            let runtime = tokio::runtime::Runtime::new()
+                .context("failed to create tokio runtime")
+                .map_err(|error| LionCliError::InternalCompilerError {
                     message: error.to_string(),
                 })?;
-            runtime.block_on(lion_lsp::run_stdio()).map_err(|error| LionCliError::InternalCompilerError {
-                message: error.to_string(),
+            runtime.block_on(lion_lsp::run_stdio()).map_err(|error| {
+                LionCliError::InternalCompilerError {
+                    message: error.to_string(),
+                }
             })
         }
         Commands::Pkg(args) => cmd_pkg(args).map_err(|error| LionCliError::InternalCompilerError {
@@ -80,9 +79,7 @@ fn real_main() -> std::result::Result<(), LionCliError> {
 }
 
 fn run_command(args: RunArgs) -> std::result::Result<(), LionCliError> {
-    let root = std::env::current_dir().map_err(|error| LionCliError::InternalCompilerError {
-        message: error.to_string(),
-    })?;
+    let root = project_root(args.path.as_deref())?;
     match args.engine {
         RunEngineArg::Interp => run_interpreter(&root),
         RunEngineArg::Native => run_native(&root, args),
@@ -109,6 +106,7 @@ fn run_native(root: &std::path::Path, args: RunArgs) -> std::result::Result<(), 
             mode: args.mode,
             lib: args.lib,
             verbose: args.verbose,
+            path: Some(root.to_path_buf()),
         },
         NativeBuildOptions {
             verbose: args.verbose,
@@ -127,4 +125,22 @@ fn run_native(root: &std::path::Path, args: RunArgs) -> std::result::Result<(), 
         });
     }
     Ok(())
+}
+
+pub(crate) fn project_root(path: Option<&Path>) -> std::result::Result<PathBuf, LionCliError> {
+    let base = match path {
+        Some(path) => path.to_path_buf(),
+        None => std::env::current_dir().map_err(|error| LionCliError::InternalCompilerError {
+            message: error.to_string(),
+        })?,
+    };
+
+    if base.is_file() {
+        return Ok(base
+            .parent()
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| PathBuf::from(".")));
+    }
+
+    Ok(base)
 }

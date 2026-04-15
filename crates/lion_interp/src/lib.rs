@@ -179,13 +179,11 @@ fn eval_inst(
         MirInst::BuiltinCall {
             dst, builtin, args, ..
         } => {
-            locals[dst.0] = eval_builtin(function, &function.locals[dst.0].ty, locals, *builtin, args)?;
+            locals[dst.0] =
+                eval_builtin(function, &function.locals[dst.0].ty, locals, *builtin, args)?;
         }
         MirInst::UserCall {
-            dst,
-            callee,
-            args,
-            ..
+            dst, callee, args, ..
         } => {
             let callee = functions
                 .get(callee)
@@ -260,7 +258,7 @@ fn eval_builtin(
     Ok(match builtin {
         Builtin::Print => {
             match &locals[args[0].0] {
-                Value::Array(items) => println!("{:?}", items),
+                Value::Array(items) => println!("{}", render_array(items)),
                 Value::Str(text) => println!("{text}"),
                 Value::Int(value) => println!("{value}"),
                 Value::Bool(value) => println!("{value}"),
@@ -285,12 +283,14 @@ fn eval_builtin(
             Value::Unit
         }
         Builtin::HttpGet => Value::Str(lion_runtime::http_get(string(0)?.as_str())),
-        Builtin::HttpPost => {
-            Value::Str(lion_runtime::http_post(string(0)?.as_str(), string(1)?.as_str()))
-        }
-        Builtin::HttpPut => {
-            Value::Str(lion_runtime::http_put(string(0)?.as_str(), string(1)?.as_str()))
-        }
+        Builtin::HttpPost => Value::Str(lion_runtime::http_post(
+            string(0)?.as_str(),
+            string(1)?.as_str(),
+        )),
+        Builtin::HttpPut => Value::Str(lion_runtime::http_put(
+            string(0)?.as_str(),
+            string(1)?.as_str(),
+        )),
         Builtin::HttpDelete => Value::Str(lion_runtime::http_delete(string(0)?.as_str())),
         Builtin::HttpGetStatus => Value::Int(lion_runtime::http_get_status(string(0)?.as_str())),
         Builtin::HttpPostJson => Value::Str(lion_runtime::http_post_json(
@@ -301,9 +301,10 @@ fn eval_builtin(
             string(0)?.as_str(),
             string(1)?.as_str(),
         )),
-        Builtin::HttpPatch => {
-            Value::Str(lion_runtime::http_patch(string(0)?.as_str(), string(1)?.as_str()))
-        }
+        Builtin::HttpPatch => Value::Str(lion_runtime::http_patch(
+            string(0)?.as_str(),
+            string(1)?.as_str(),
+        )),
         Builtin::HttpGetJson => Value::Str(lion_runtime::http_get_json(
             string(0)?.as_str(),
             string(1)?.as_str(),
@@ -312,12 +313,14 @@ fn eval_builtin(
             string(0)?.as_str(),
             string(1)?.as_str(),
         )),
-        Builtin::JsonGet => {
-            Value::Str(lion_runtime::json_get(string(0)?.as_str(), string(1)?.as_str()))
-        }
-        Builtin::JsonGetInt => {
-            Value::Int(lion_runtime::json_get_int(string(0)?.as_str(), string(1)?.as_str()))
-        }
+        Builtin::JsonGet => Value::Str(lion_runtime::json_get(
+            string(0)?.as_str(),
+            string(1)?.as_str(),
+        )),
+        Builtin::JsonGetInt => Value::Int(lion_runtime::json_get_int(
+            string(0)?.as_str(),
+            string(1)?.as_str(),
+        )),
         Builtin::JsonGetBool => Value::Bool(lion_runtime::json_get_bool(
             string(0)?.as_str(),
             string(1)?.as_str(),
@@ -331,30 +334,29 @@ fn eval_builtin(
             string(1)?.as_str(),
             int(2)?,
         )),
-        Builtin::JsonKeys => {
-            Value::Str(lion_runtime::json_keys(string(0)?.as_str(), int(1)?))
-        }
+        Builtin::JsonKeys => Value::Str(lion_runtime::json_keys(string(0)?.as_str(), int(1)?)),
         Builtin::JsonHasKey => Value::Bool(lion_runtime::json_has_key(
             string(0)?.as_str(),
             string(1)?.as_str(),
         )),
-        Builtin::JsonStr => {
-            Value::Str(lion_runtime::json_str(string(0)?.as_str(), string(1)?.as_str()))
-        }
-        Builtin::JsonIntVal => {
-            Value::Str(lion_runtime::json_int_val(string(0)?.as_str(), int(1)?))
-        }
+        Builtin::JsonStr => Value::Str(lion_runtime::json_str(
+            string(0)?.as_str(),
+            string(1)?.as_str(),
+        )),
+        Builtin::JsonIntVal => Value::Str(lion_runtime::json_int_val(string(0)?.as_str(), int(1)?)),
         Builtin::JsonMerge => Value::Str(lion_runtime::json_merge(
             string(0)?.as_str(),
             string(1)?.as_str(),
         )),
         Builtin::JsonPretty => Value::Str(lion_runtime::json_pretty(string(0)?.as_str())),
-        Builtin::JsonPath => {
-            Value::Str(lion_runtime::json_path(string(0)?.as_str(), string(1)?.as_str()))
-        }
-        Builtin::JsonPathInt => {
-            Value::Int(lion_runtime::json_path_int(string(0)?.as_str(), string(1)?.as_str()))
-        }
+        Builtin::JsonPath => Value::Str(lion_runtime::json_path(
+            string(0)?.as_str(),
+            string(1)?.as_str(),
+        )),
+        Builtin::JsonPathInt => Value::Int(lion_runtime::json_path_int(
+            string(0)?.as_str(),
+            string(1)?.as_str(),
+        )),
         Builtin::JsonPathBool => Value::Bool(lion_runtime::json_path_bool(
             string(0)?.as_str(),
             string(1)?.as_str(),
@@ -390,9 +392,7 @@ fn eval_builtin(
             );
             Value::Unit
         }
-        Builtin::ServerQuery => {
-            Value::Str(lion_runtime::server_query_global(string(0)?.as_str()))
-        }
+        Builtin::ServerQuery => Value::Str(lion_runtime::server_query_global(string(0)?.as_str())),
         Builtin::DbOpen => {
             let db = lion_runtime::db_open(string(0)?.as_str());
             Value::Db(db)
@@ -424,9 +424,7 @@ fn eval_builtin(
             string(1)?.as_str(),
         )),
         Builtin::DbRows => Value::Int(lion_runtime::db_rows_global(string(0)?.as_str())),
-        Builtin::DbQueryJson => {
-            Value::Str(lion_runtime::db_query_json_global(string(0)?.as_str()))
-        }
+        Builtin::DbQueryJson => Value::Str(lion_runtime::db_query_json_global(string(0)?.as_str())),
         Builtin::DbLastInsertId => Value::Int(lion_runtime::db_last_insert_id_global()),
         Builtin::DbChanges => Value::Int(lion_runtime::db_changes_global()),
         Builtin::Len => {
@@ -437,7 +435,10 @@ fn eval_builtin(
                 other => bail!("len expects string or array, got {}", other.kind_name()),
             })
         }
-        Builtin::Concat => Value::Str(lion_runtime::concat(string(0)?.as_str(), string(1)?.as_str())),
+        Builtin::Concat => Value::Str(lion_runtime::concat(
+            string(0)?.as_str(),
+            string(1)?.as_str(),
+        )),
         Builtin::Trim => Value::Str(lion_runtime::trim(string(0)?.as_str())),
         Builtin::Contains => Value::Bool(lion_runtime::contains(
             string(0)?.as_str(),
@@ -466,11 +467,7 @@ fn eval_builtin(
             string(0)?.as_str(),
             string(1)?.as_str(),
         )),
-        Builtin::Substr => Value::Str(lion_runtime::substr(
-            string(0)?.as_str(),
-            int(1)?,
-            int(2)?,
-        )),
+        Builtin::Substr => Value::Str(lion_runtime::substr(string(0)?.as_str(), int(1)?, int(2)?)),
         Builtin::Repeat => Value::Str(lion_runtime::repeat(string(0)?.as_str(), int(1)?)),
         Builtin::PadLeft => Value::Str(lion_runtime::pad_left(
             string(0)?.as_str(),
@@ -495,7 +492,7 @@ fn eval_builtin(
             Value::Str(text) => Value::Str(text.clone()),
             Value::Int(value) => Value::Str(value.to_string()),
             Value::Bool(value) => Value::Str(value.to_string()),
-            Value::Array(values) => Value::Str(format!("{values:?}")),
+            Value::Array(values) => Value::Str(render_array(values)),
             Value::Unit => Value::Str(String::new()),
             Value::Server(server) => Value::Str(format!("{server:?}")),
             Value::Db(db) => Value::Str(format!("{db:?}")),
@@ -503,9 +500,16 @@ fn eval_builtin(
         Builtin::ToInt => match &locals[args[0].0] {
             Value::Int(value) => Value::Int(*value),
             Value::Str(text) => Value::Int(text.parse().unwrap_or(0)),
-            other => bail!("to_int expects string or integer, got {}", other.kind_name()),
+            other => bail!(
+                "to_int expects string or integer, got {}",
+                other.kind_name()
+            ),
         },
-        Builtin::ToBool => Value::Bool(stringified_value(&locals[args[0].0]).parse().unwrap_or(false)),
+        Builtin::ToBool => Value::Bool(
+            stringified_value(&locals[args[0].0])
+                .parse()
+                .unwrap_or(false),
+        ),
         Builtin::Abs => Value::Int(lion_runtime::abs(int(0)?)),
         Builtin::Max => Value::Int(lion_runtime::max(int(0)?, int(1)?)),
         Builtin::Min => Value::Int(lion_runtime::min(int(0)?, int(1)?)),
@@ -558,9 +562,55 @@ fn stringified_value(value: &Value) -> String {
         Value::Str(text) => text.clone(),
         Value::Int(value) => value.to_string(),
         Value::Bool(value) => value.to_string(),
-        Value::Array(values) => format!("{values:?}"),
+        Value::Array(values) => render_array(values),
         Value::Server(server) => format!("{server:?}"),
         Value::Db(db) => format!("{db:?}"),
         Value::Unit => String::new(),
+    }
+}
+
+fn render_array(values: &[Value]) -> String {
+    format!(
+        "[{}]",
+        values
+            .iter()
+            .map(render_value)
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
+
+fn render_value(value: &Value) -> String {
+    match value {
+        Value::Int(value) => value.to_string(),
+        Value::Bool(value) => value.to_string(),
+        Value::Str(value) => value.clone(),
+        Value::Array(values) => render_array(values),
+        Value::Server(server) => format!("{server:?}"),
+        Value::Db(db) => format!("{db:?}"),
+        Value::Unit => String::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Value, render_array, stringified_value};
+
+    #[test]
+    fn stringifies_arrays_with_user_facing_values() {
+        let value = Value::Array(vec![
+            Value::Int(3),
+            Value::Bool(false),
+            Value::Array(vec![Value::Int(8), Value::Str("lion".to_string())]),
+        ]);
+
+        assert_eq!(stringified_value(&value), "[3, false, [8, lion]]");
+    }
+
+    #[test]
+    fn renders_arrays_without_internal_enum_wrappers() {
+        let values = vec![Value::Int(1), Value::Int(2), Value::Int(3)];
+
+        assert_eq!(render_array(&values), "[1, 2, 3]");
     }
 }

@@ -1,36 +1,20 @@
+use lion_ast::Span;
 use lion_hir::FnId;
-use lion_mir::{
-    BasicBlock, BlockId, LocalId, MirFunction, MirInst, MirLocal, MirLocalKind, MirProgram,
-    MirTerminator,
-};
-use lion_types::Type;
+use lion_types::{Type, TypedFunction, TypedModule};
 
 use crate::emit_crate;
 
 #[test]
 fn emits_basic_runtime_linked_crate() {
-    let program = MirProgram {
-        functions: vec![MirFunction {
+    let program = TypedModule {
+        file_id: 0,
+        functions: vec![TypedFunction {
             id: FnId(0),
             name: "main".to_string(),
             params: vec![],
-            locals: vec![MirLocal {
-                id: LocalId(0),
-                name_debug: "tmp".to_string(),
-                ty: Type::String,
-                kind: MirLocalKind::Temp,
-            }],
-            blocks: vec![BasicBlock {
-                id: BlockId(0),
-                insts: vec![MirInst::ConstString {
-                    dst: LocalId(0),
-                    value: "hello".to_string(),
-                    span: Default::default(),
-                }],
-                terminator: MirTerminator::Return(None),
-            }],
-            entry: BlockId(0),
+            body: vec![],
             return_type: Type::Unit,
+            span: Span::default(),
         }],
     };
 

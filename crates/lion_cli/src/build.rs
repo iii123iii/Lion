@@ -1,10 +1,13 @@
+use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
 use anyhow::Result;
 use lion_codegen_llvm::{EmitOutput, emit_crate};
-use lion_diagnostics::{Diagnostic, DiagnosticBundle, DiagnosticPhase, RenderedDiagnosticOptions, Severity};
+use lion_diagnostics::{
+    Diagnostic, DiagnosticBundle, DiagnosticPhase, RenderedDiagnosticOptions, Severity,
+};
 use lion_lexer::lex;
 use lion_mir::{MirProgram, lower as lower_to_mir};
 use lion_parser::parse_module;
@@ -29,6 +32,7 @@ pub struct NativeBuildOptions {
 
 #[derive(Debug)]
 pub struct CompiledProgram {
+    pub typed: lion_types::TypedModule,
     pub mir: MirProgram,
 }
 
@@ -80,7 +84,9 @@ impl LionCliError {
                 bundle,
                 source,
                 source_path,
-            } => bundle.render_with_options(source, RenderedDiagnosticOptions::terminal(source_path)),
+            } => {
+                bundle.render_with_options(source, RenderedDiagnosticOptions::terminal(source_path))
+            }
             LionCliError::EngineUnsupported { message }
             | LionCliError::InternalCompilerError { message }
             | LionCliError::NativeToolFailure { message } => message.clone(),
@@ -127,13 +133,16 @@ pub fn build_project_with_options(
     }
 
     let manifest_path = root.join("lion.toml");
-    let manifest_text = fs::read_to_string(&manifest_path).map_err(internal_io_error(&manifest_path))?;
+    let manifest_text =
+        fs::read_to_string(&manifest_path).map_err(internal_io_error(&manifest_path))?;
     let (source, entry_path) = load_project_source(root)?;
     let compiled = compile_to_mir_with_path(&source, &entry_path)?;
-    let emitted = emit_crate(&compiled.mir).map_err(|error| codegen_error(&source, &entry_path, error.to_string()))?;
-    let manifest = Manifest::load(&manifest_path).map_err(|error| LionCliError::InternalCompilerError {
-        message: error.to_string(),
-    })?;
+    let emitted = emit_crate(&compiled.typed)
+        .map_err(|error| codegen_error(&source, &entry_path, error.to_string()))?;
+    let manifest =
+        Manifest::load(&manifest_path).map_err(|error| LionCliError::InternalCompilerError {
+            message: error.to_string(),
+        })?;
 
     let build_dir = root.join("build");
     let generated_dir = root.join("target").join("lion").join("generated");
@@ -154,20 +163,24 @@ pub fn build_project_with_options(
         mode,
         &dependencies,
         emitted.needs_cargo(),
+        &emitted,
     );
 
     if options.reuse_cached
         && artifact.exists()
-        && metadata_matches(&metadata_path, &artifact, &fingerprint)
-            .map_err(|error| LionCliError::InternalCompilerError {
+        && metadata_matches(&metadata_path, &artifact, &fingerprint).map_err(|error| {
+            LionCliError::InternalCompilerError {
                 message: error.to_string(),
-            })?
+            }
+        })?
     {
         return Ok(artifact);
     }
 
-    materialize_generated_crate(&generated_crate_dir, &emitted).map_err(|error| LionCliError::InternalCompilerError {
-        message: error.to_string(),
+    materialize_generated_crate(&generated_crate_dir, &emitted).map_err(|error| {
+        LionCliError::InternalCompilerError {
+            message: error.to_string(),
+        }
     })?;
 
     let build_engine = if emitted.needs_cargo() {
@@ -180,7 +193,12 @@ pub fn build_project_with_options(
             options.verbose,
         )?
     } else {
-        build_with_rustc(&generated_root, &generated_crate_dir, &artifact, options.verbose)?;
+        build_with_rustc(
+            &generated_root,
+            &generated_crate_dir,
+            &artifact,
+            options.verbose,
+        )?;
         "rustc"
     };
 
@@ -204,8 +222,10 @@ pub fn build_project_with_options(
             .collect(),
         artifact: artifact.clone(),
     };
-    let metadata_json = serde_json::to_string_pretty(&metadata).map_err(|error| LionCliError::InternalCompilerError {
-        message: error.to_string(),
+    let metadata_json = serde_json::to_string_pretty(&metadata).map_err(|error| {
+        LionCliError::InternalCompilerError {
+            message: error.to_string(),
+        }
     })?;
     fs::write(&metadata_path, metadata_json).map_err(internal_io_error(&metadata_path))?;
 
@@ -214,9 +234,10 @@ pub fn build_project_with_options(
 
 pub fn load_project_source(root: &Path) -> std::result::Result<(String, PathBuf), LionCliError> {
     let manifest_path = root.join("lion.toml");
-    let manifest = Manifest::load(&manifest_path).map_err(|error| LionCliError::InternalCompilerError {
-        message: error.to_string(),
-    })?;
+    let manifest =
+        Manifest::load(&manifest_path).map_err(|error| LionCliError::InternalCompilerError {
+            message: error.to_string(),
+        })?;
     let entry = manifest.entry_path(root);
     let source = fs::read_to_string(&entry).map_err(internal_io_error(&entry))?;
     Ok((source, entry))
@@ -251,12 +272,13 @@ pub fn compile_to_mir_with_path(
         source_path: source_path.display().to_string(),
     })?;
     let mir = lower_to_mir(&typed);
-    Ok(CompiledProgram { mir })
+    Ok(CompiledProgram { typed, mir })
 }
 
 pub fn compile_to_rust(source: &str) -> std::result::Result<EmitOutput, LionCliError> {
     let compiled = compile_to_mir(source)?;
-    emit_crate(&compiled.mir).map_err(|error| codegen_error(source, Path::new("src/main.lion"), error.to_string()))
+    emit_crate(&compiled.typed)
+        .map_err(|error| codegen_error(source, Path::new("src/main.lion"), error.to_string()))
 }
 
 fn build_with_rustc(
@@ -282,7 +304,12 @@ fn build_with_rustc(
     run_native_command(
         &mut command,
         verbose,
-        || format!("failed to invoke rustc for Lion build {}", artifact.display()),
+        || {
+            format!(
+                "failed to invoke rustc for Lion build {}",
+                artifact.display()
+            )
+        },
         || format!("rustc failed while building {}", artifact.display()),
     )
 }
@@ -299,8 +326,10 @@ fn build_with_cargo(
     let cargo_target_dir = root.join("target").join("lion").join("cargo-target");
     fs::create_dir_all(&cargo_target_dir).map_err(internal_io_error(&cargo_target_dir))?;
 
-    materialize_generated_crate(&cargo_project_dir, emitted).map_err(|error| LionCliError::InternalCompilerError {
-        message: error.to_string(),
+    materialize_generated_crate(&cargo_project_dir, emitted).map_err(|error| {
+        LionCliError::InternalCompilerError {
+            message: error.to_string(),
+        }
     })?;
     write_if_changed(
         &cargo_project_dir.join("Cargo.toml"),
@@ -325,7 +354,12 @@ fn build_with_cargo(
     run_native_command(
         &mut command,
         verbose,
-        || format!("failed to invoke cargo for Lion build {}", artifact.display()),
+        || {
+            format!(
+                "failed to invoke cargo for Lion build {}",
+                artifact.display()
+            )
+        },
         || format!("cargo failed while building {}", artifact.display()),
     )?;
 
@@ -350,9 +384,11 @@ fn run_native_command(
     build_error: impl FnOnce() -> String,
 ) -> std::result::Result<(), LionCliError> {
     if verbose {
-        let status = command.status().map_err(|_| LionCliError::NativeToolFailure {
-            message: invoke_error(),
-        })?;
+        let status = command
+            .status()
+            .map_err(|_| LionCliError::NativeToolFailure {
+                message: invoke_error(),
+            })?;
         if !status.success() {
             return Err(LionCliError::NativeToolFailure {
                 message: format!("{} (status {status})", build_error()),
@@ -362,9 +398,11 @@ fn run_native_command(
     }
 
     command.stdout(Stdio::piped()).stderr(Stdio::piped());
-    let output = command.output().map_err(|_| LionCliError::NativeToolFailure {
-        message: invoke_error(),
-    })?;
+    let output = command
+        .output()
+        .map_err(|_| LionCliError::NativeToolFailure {
+            message: invoke_error(),
+        })?;
     if output.status.success() {
         return Ok(());
     }
@@ -468,6 +506,7 @@ fn fingerprint_build_inputs(
     mode: RuntimeMode,
     dependencies: &[String],
     needs_cargo: bool,
+    emitted: &EmitOutput,
 ) -> BuildInputsFingerprint {
     let mut hasher = Sha256::new();
     hasher.update(source.as_bytes());
@@ -485,6 +524,14 @@ fn fingerprint_build_inputs(
         hasher.update(b"\n--dep--\n");
         hasher.update(dependency.as_bytes());
     }
+    hasher.update(b"\n--generated-output--\n");
+    update_emit_output_hash(&mut hasher, emitted);
+    hasher.update(b"\n--runtime-tree--\n");
+    update_path_hash(
+        &mut hasher,
+        &workspace_root().join("crates").join("lion_runtime"),
+        Path::new(""),
+    );
 
     let digest = hasher.finalize();
     let mut sha256 = String::with_capacity(digest.len() * 2);
@@ -493,6 +540,56 @@ fn fingerprint_build_inputs(
         let _ = write!(&mut sha256, "{byte:02x}");
     }
     BuildInputsFingerprint { sha256 }
+}
+
+fn update_emit_output_hash(hasher: &mut Sha256, emitted: &EmitOutput) {
+    hasher.update(emitted.crate_root.as_bytes());
+    hasher.update(if emitted.needs_lion_runtime {
+        b"1"
+    } else {
+        b"0"
+    });
+    hasher.update(if emitted.needs_ureq { b"1" } else { b"0" });
+    hasher.update(if emitted.needs_serde_json { b"1" } else { b"0" });
+    hasher.update(if emitted.needs_rusqlite { b"1" } else { b"0" });
+    for file in &emitted.crate_files {
+        hasher.update(b"\n--file--\n");
+        hasher.update(file.relative_path.as_bytes());
+        hasher.update(b"\n");
+        hasher.update(file.source.as_bytes());
+    }
+}
+
+fn update_path_hash(hasher: &mut Sha256, path: &Path, relative: &Path) {
+    if path.is_file() {
+        hasher.update(b"\n--path--\n");
+        hasher.update(relative.to_string_lossy().replace('\\', "/").as_bytes());
+        hasher.update(b"\n");
+        let contents = fs::read(path).unwrap_or_default();
+        hasher.update(&contents);
+        return;
+    }
+
+    if !path.is_dir() {
+        return;
+    }
+
+    let mut entries = fs::read_dir(path)
+        .ok()
+        .into_iter()
+        .flat_map(|entries| entries.filter_map(|entry| entry.ok()))
+        .collect::<Vec<_>>();
+    entries.sort_by_key(|entry| entry.file_name());
+
+    for entry in entries {
+        let name: OsString = entry.file_name();
+        let child_relative = if relative.as_os_str().is_empty() {
+            PathBuf::from(&name)
+        } else {
+            relative.join(&name)
+        };
+        update_path_hash(hasher, &entry.path(), &child_relative);
+    }
 }
 
 fn metadata_matches(

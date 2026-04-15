@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use lion_ast::{Expr, ExprKind, Function, Module, Stmt, StmtKind};
-use lion_diagnostics::{Diagnostic, DiagnosticBundle, DiagnosticPhase, DiagnosticLabel, Severity};
+use lion_diagnostics::{Diagnostic, DiagnosticBundle, DiagnosticLabel, DiagnosticPhase, Severity};
 use lion_hir::{
     BindingId, Builtin, ExprId, FnId, HirExpr, HirExprKind, HirFunction, HirModule, HirParam,
     HirStmt, HirStmtKind,
@@ -150,9 +150,11 @@ impl ResolverCtx {
                 HirStmtKind::Assign { binding, value }
             }
             StmtKind::Print(expr) => HirStmtKind::Print(self.lower_expr(expr, scopes)?),
-            StmtKind::Return(expr) => {
-                HirStmtKind::Return(expr.as_ref().map(|expr| self.lower_expr(expr, scopes)).transpose()?)
-            }
+            StmtKind::Return(expr) => HirStmtKind::Return(
+                expr.as_ref()
+                    .map(|expr| self.lower_expr(expr, scopes))
+                    .transpose()?,
+            ),
             StmtKind::Expr(expr) => HirStmtKind::Expr(self.lower_expr(expr, scopes)?),
             StmtKind::If {
                 condition,
@@ -220,7 +222,11 @@ impl ResolverCtx {
         })
     }
 
-    fn lower_expr(&mut self, expr: &Expr, scopes: &ScopeStack) -> Result<HirExpr, DiagnosticBundle> {
+    fn lower_expr(
+        &mut self,
+        expr: &Expr,
+        scopes: &ScopeStack,
+    ) -> Result<HirExpr, DiagnosticBundle> {
         let kind = match &expr.kind {
             ExprKind::String(value) => HirExprKind::String(value.clone()),
             ExprKind::Integer(value) => HirExprKind::Integer(*value),
@@ -247,7 +253,11 @@ impl ResolverCtx {
                 } else if let Some(callee) = self.function_ids.get(&callee.name).copied() {
                     HirExprKind::UserCall { callee, args }
                 } else {
-                    return Err(unknown_function_diag(&callee.name, callee.span, self.function_ids.keys()));
+                    return Err(unknown_function_diag(
+                        &callee.name,
+                        callee.span,
+                        self.function_ids.keys(),
+                    ));
                 }
             }
             ExprKind::Index { target, index } => HirExprKind::Index {
@@ -272,7 +282,11 @@ impl ResolverCtx {
     }
 }
 
-fn unknown_identifier_diag(name: &str, span: lion_ast::Span, scopes: &ScopeStack) -> DiagnosticBundle {
+fn unknown_identifier_diag(
+    name: &str,
+    span: lion_ast::Span,
+    scopes: &ScopeStack,
+) -> DiagnosticBundle {
     let mut diagnostics = DiagnosticBundle::default();
     diagnostics.push(Diagnostic {
         severity: Severity::Error,
@@ -285,7 +299,8 @@ fn unknown_identifier_diag(name: &str, span: lion_ast::Span, scopes: &ScopeStack
             message: "this identifier is not in scope".to_string(),
         }],
         notes: Vec::new(),
-        help: closest_name(name, scopes.visible_names()).map(|candidate| format!("did you mean `{candidate}`?")),
+        help: closest_name(name, scopes.visible_names())
+            .map(|candidate| format!("did you mean `{candidate}`?")),
     });
     diagnostics
 }
@@ -308,7 +323,8 @@ fn unknown_function_diag<'a>(
             message: "this function name was not found".to_string(),
         }],
         notes: Vec::new(),
-        help: closest_name(name, visible.iter()).map(|candidate| format!("did you mean `{candidate}`?")),
+        help: closest_name(name, visible.iter())
+            .map(|candidate| format!("did you mean `{candidate}`?")),
     });
     diagnostics
 }
@@ -376,7 +392,9 @@ impl ScopeStack {
                 primary_span: span,
                 labels: Vec::new(),
                 notes: Vec::new(),
-                help: Some("rename one of the bindings or remove the duplicate declaration".to_string()),
+                help: Some(
+                    "rename one of the bindings or remove the duplicate declaration".to_string(),
+                ),
             });
             return Err(diagnostics);
         }
@@ -385,7 +403,10 @@ impl ScopeStack {
     }
 
     fn get(&self, name: &str) -> Option<BindingId> {
-        self.scopes.iter().rev().find_map(|scope| scope.get(name).copied())
+        self.scopes
+            .iter()
+            .rev()
+            .find_map(|scope| scope.get(name).copied())
     }
 
     fn visible_names(&self) -> impl Iterator<Item = &String> {

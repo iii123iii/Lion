@@ -125,8 +125,12 @@ impl<'a> Parser<'a> {
             while self.at(|k| matches!(k, TokenKind::LBracket))
                 && matches!(self.peek(1), TokenKind::RBracket)
             {
-                let lb = Self::token_span(&self.expect_token("[", |k| matches!(k, TokenKind::LBracket))?);
-                let rb = Self::token_span(&self.expect_token("]", |k| matches!(k, TokenKind::RBracket))?);
+                let lb = Self::token_span(
+                    &self.expect_token("[", |k| matches!(k, TokenKind::LBracket))?,
+                );
+                let rb = Self::token_span(
+                    &self.expect_token("]", |k| matches!(k, TokenKind::RBracket))?,
+                );
                 type_name.push_str("[]");
                 type_span = type_span.join(lb).join(rb);
             }
@@ -145,7 +149,8 @@ impl<'a> Parser<'a> {
         self.expect_token("newline", |k| matches!(k, TokenKind::Newline))?;
         self.expect_token("indent", |k| matches!(k, TokenKind::Indent))?;
         let body = self.parse_body()?;
-        let end = Self::token_span(&self.expect_token("dedent", |k| matches!(k, TokenKind::Dedent))?);
+        let end =
+            Self::token_span(&self.expect_token("dedent", |k| matches!(k, TokenKind::Dedent))?);
         Ok(Function {
             name,
             params,
@@ -173,7 +178,9 @@ impl<'a> Parser<'a> {
             let name = self.expect_identifier()?;
             self.expect_token("=", |k| matches!(k, TokenKind::Equals))?;
             let value = self.parse_expr()?;
-            let end = Self::token_span(&self.expect_token("newline", |k| matches!(k, TokenKind::Newline))?);
+            let end = Self::token_span(
+                &self.expect_token("newline", |k| matches!(k, TokenKind::Newline))?,
+            );
             return Ok(Stmt {
                 span: start.join(end),
                 kind: StmtKind::Let {
@@ -190,7 +197,9 @@ impl<'a> Parser<'a> {
             let name = self.expect_identifier()?;
             self.expect_token("=", |k| matches!(k, TokenKind::Equals))?;
             let value = self.parse_expr()?;
-            let end = Self::token_span(&self.expect_token("newline", |k| matches!(k, TokenKind::Newline))?);
+            let end = Self::token_span(
+                &self.expect_token("newline", |k| matches!(k, TokenKind::Newline))?,
+            );
             return Ok(Stmt {
                 span: start.join(end),
                 kind: StmtKind::Let {
@@ -205,14 +214,18 @@ impl<'a> Parser<'a> {
             let start = Self::token_span(self.current());
             self.advance();
             if self.at(|k| matches!(k, TokenKind::Newline)) {
-                let end = Self::token_span(&self.expect_token("newline", |k| matches!(k, TokenKind::Newline))?);
+                let end = Self::token_span(
+                    &self.expect_token("newline", |k| matches!(k, TokenKind::Newline))?,
+                );
                 return Ok(Stmt {
                     span: start.join(end),
                     kind: StmtKind::Return(None),
                 });
             }
             let expr = self.parse_expr()?;
-            let end = Self::token_span(&self.expect_token("newline", |k| matches!(k, TokenKind::Newline))?);
+            let end = Self::token_span(
+                &self.expect_token("newline", |k| matches!(k, TokenKind::Newline))?,
+            );
             return Ok(Stmt {
                 span: start.join(end),
                 kind: StmtKind::Return(Some(expr)),
@@ -231,7 +244,9 @@ impl<'a> Parser<'a> {
         if self.at(|k| matches!(k, TokenKind::Break)) {
             let start = Self::token_span(self.current());
             self.advance();
-            let end = Self::token_span(&self.expect_token("newline", |k| matches!(k, TokenKind::Newline))?);
+            let end = Self::token_span(
+                &self.expect_token("newline", |k| matches!(k, TokenKind::Newline))?,
+            );
             return Ok(Stmt {
                 span: start.join(end),
                 kind: StmtKind::Break,
@@ -240,7 +255,9 @@ impl<'a> Parser<'a> {
         if self.at(|k| matches!(k, TokenKind::Continue)) {
             let start = Self::token_span(self.current());
             self.advance();
-            let end = Self::token_span(&self.expect_token("newline", |k| matches!(k, TokenKind::Newline))?);
+            let end = Self::token_span(
+                &self.expect_token("newline", |k| matches!(k, TokenKind::Newline))?,
+            );
             return Ok(Stmt {
                 span: start.join(end),
                 kind: StmtKind::Continue,
@@ -254,7 +271,9 @@ impl<'a> Parser<'a> {
             let start = name.span;
             self.expect_token("=", |k| matches!(k, TokenKind::Equals))?;
             let value = self.parse_expr()?;
-            let end = Self::token_span(&self.expect_token("newline", |k| matches!(k, TokenKind::Newline))?);
+            let end = Self::token_span(
+                &self.expect_token("newline", |k| matches!(k, TokenKind::Newline))?,
+            );
             return Ok(Stmt {
                 span: start.join(end),
                 kind: StmtKind::Assign { name, value },
@@ -262,7 +281,8 @@ impl<'a> Parser<'a> {
         }
 
         let expr = self.parse_expr()?;
-        let end = Self::token_span(&self.expect_token("newline", |k| matches!(k, TokenKind::Newline))?);
+        let end =
+            Self::token_span(&self.expect_token("newline", |k| matches!(k, TokenKind::Newline))?);
         let kind = match &expr.kind {
             ExprKind::Call { callee, args } if callee.name == "print" && args.len() == 1 => {
                 StmtKind::Print(args[0].clone())
@@ -283,7 +303,8 @@ impl<'a> Parser<'a> {
         self.expect_token("newline", |k| matches!(k, TokenKind::Newline))?;
         self.expect_token("indent", |k| matches!(k, TokenKind::Indent))?;
         let then_body = self.parse_body()?;
-        let mut end = Self::token_span(&self.expect_token("dedent", |k| matches!(k, TokenKind::Dedent))?);
+        let mut end =
+            Self::token_span(&self.expect_token("dedent", |k| matches!(k, TokenKind::Dedent))?);
 
         let mut elif_branches = Vec::new();
         let mut else_body = None;
@@ -296,7 +317,9 @@ impl<'a> Parser<'a> {
                 self.expect_token("newline", |k| matches!(k, TokenKind::Newline))?;
                 self.expect_token("indent", |k| matches!(k, TokenKind::Indent))?;
                 let body = self.parse_body()?;
-                end = Self::token_span(&self.expect_token("dedent", |k| matches!(k, TokenKind::Dedent))?);
+                end = Self::token_span(
+                    &self.expect_token("dedent", |k| matches!(k, TokenKind::Dedent))?,
+                );
                 elif_branches.push((cond, body));
             } else if self.at(|k| matches!(k, TokenKind::Else)) {
                 self.advance();
@@ -304,7 +327,9 @@ impl<'a> Parser<'a> {
                 self.expect_token("newline", |k| matches!(k, TokenKind::Newline))?;
                 self.expect_token("indent", |k| matches!(k, TokenKind::Indent))?;
                 let body = self.parse_body()?;
-                end = Self::token_span(&self.expect_token("dedent", |k| matches!(k, TokenKind::Dedent))?);
+                end = Self::token_span(
+                    &self.expect_token("dedent", |k| matches!(k, TokenKind::Dedent))?,
+                );
                 else_body = Some(body);
                 break;
             } else {
@@ -331,7 +356,8 @@ impl<'a> Parser<'a> {
         self.expect_token("newline", |k| matches!(k, TokenKind::Newline))?;
         self.expect_token("indent", |k| matches!(k, TokenKind::Indent))?;
         let body = self.parse_body()?;
-        let end = Self::token_span(&self.expect_token("dedent", |k| matches!(k, TokenKind::Dedent))?);
+        let end =
+            Self::token_span(&self.expect_token("dedent", |k| matches!(k, TokenKind::Dedent))?);
         Ok(Stmt {
             span: start.join(end),
             kind: StmtKind::While { condition, body },
@@ -348,7 +374,8 @@ impl<'a> Parser<'a> {
         self.expect_token("newline", |k| matches!(k, TokenKind::Newline))?;
         self.expect_token("indent", |k| matches!(k, TokenKind::Indent))?;
         let body = self.parse_body()?;
-        let end = Self::token_span(&self.expect_token("dedent", |k| matches!(k, TokenKind::Dedent))?);
+        let end =
+            Self::token_span(&self.expect_token("dedent", |k| matches!(k, TokenKind::Dedent))?);
         Ok(Stmt {
             span: start.join(end),
             kind: StmtKind::For { var, iter, body },
@@ -527,7 +554,8 @@ impl<'a> Parser<'a> {
                         }
                     }
                 }
-                let end = Self::token_span(&self.expect_token(")", |k| matches!(k, TokenKind::RParen))?);
+                let end =
+                    Self::token_span(&self.expect_token(")", |k| matches!(k, TokenKind::RParen))?);
                 expr = Expr {
                     span: callee.span.join(end),
                     kind: ExprKind::Call { callee, args },
@@ -538,7 +566,9 @@ impl<'a> Parser<'a> {
             if self.at(|k| matches!(k, TokenKind::LBracket)) {
                 self.advance();
                 let index = self.parse_expr()?;
-                let end = Self::token_span(&self.expect_token("]", |k| matches!(k, TokenKind::RBracket))?);
+                let end = Self::token_span(
+                    &self.expect_token("]", |k| matches!(k, TokenKind::RBracket))?,
+                );
                 let span = expr.span.join(end);
                 expr = Expr {
                     span,
@@ -600,7 +630,9 @@ impl<'a> Parser<'a> {
                         }
                     }
                 }
-                let end = Self::token_span(&self.expect_token("]", |k| matches!(k, TokenKind::RBracket))?);
+                let end = Self::token_span(
+                    &self.expect_token("]", |k| matches!(k, TokenKind::RBracket))?,
+                );
                 Ok(Expr {
                     kind: ExprKind::Array(items),
                     span: start.join(end),

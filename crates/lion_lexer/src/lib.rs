@@ -1,6 +1,6 @@
-use thiserror::Error;
 use lion_ast::Span;
 use lion_diagnostics::{Diagnostic, DiagnosticBundle, DiagnosticPhase, Severity};
+use thiserror::Error;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TokenKind {
@@ -120,7 +120,10 @@ impl LexError {
 }
 
 fn line_span(source: &str, line: usize, column: usize) -> Span {
-    let text = source.lines().nth(line.saturating_sub(1)).unwrap_or_default();
+    let text = source
+        .lines()
+        .nth(line.saturating_sub(1))
+        .unwrap_or_default();
     let column = column.min(text.len().saturating_add(1)).max(1);
     Span {
         file_id: 0,
@@ -194,19 +197,96 @@ pub fn lex(source: &str) -> Result<Vec<Token>, LexError> {
                 '#' => break,
 
                 // ── Single-char arithmetic ─────────────────────────────
-                '+' => push_simple(&mut tokens, TokenKind::Plus, line, column, token_start, token_start + 1),
-                '-' => push_simple(&mut tokens, TokenKind::Minus, line, column, token_start, token_start + 1),
-                '*' => push_simple(&mut tokens, TokenKind::Star, line, column, token_start, token_start + 1),
-                '/' => push_simple(&mut tokens, TokenKind::Slash, line, column, token_start, token_start + 1),
-                '%' => push_simple(&mut tokens, TokenKind::Percent, line, column, token_start, token_start + 1),
+                '+' => push_simple(
+                    &mut tokens,
+                    TokenKind::Plus,
+                    line,
+                    column,
+                    token_start,
+                    token_start + 1,
+                ),
+                '-' => push_simple(
+                    &mut tokens,
+                    TokenKind::Minus,
+                    line,
+                    column,
+                    token_start,
+                    token_start + 1,
+                ),
+                '*' => push_simple(
+                    &mut tokens,
+                    TokenKind::Star,
+                    line,
+                    column,
+                    token_start,
+                    token_start + 1,
+                ),
+                '/' => push_simple(
+                    &mut tokens,
+                    TokenKind::Slash,
+                    line,
+                    column,
+                    token_start,
+                    token_start + 1,
+                ),
+                '%' => push_simple(
+                    &mut tokens,
+                    TokenKind::Percent,
+                    line,
+                    column,
+                    token_start,
+                    token_start + 1,
+                ),
 
                 // ── Punctuation ───────────────────────────────────────
-                '(' => push_simple(&mut tokens, TokenKind::LParen, line, column, token_start, token_start + 1),
-                ')' => push_simple(&mut tokens, TokenKind::RParen, line, column, token_start, token_start + 1),
-                ',' => push_simple(&mut tokens, TokenKind::Comma, line, column, token_start, token_start + 1),
-                ':' => push_simple(&mut tokens, TokenKind::Colon, line, column, token_start, token_start + 1),
-                '[' => push_simple(&mut tokens, TokenKind::LBracket, line, column, token_start, token_start + 1),
-                ']' => push_simple(&mut tokens, TokenKind::RBracket, line, column, token_start, token_start + 1),
+                '(' => push_simple(
+                    &mut tokens,
+                    TokenKind::LParen,
+                    line,
+                    column,
+                    token_start,
+                    token_start + 1,
+                ),
+                ')' => push_simple(
+                    &mut tokens,
+                    TokenKind::RParen,
+                    line,
+                    column,
+                    token_start,
+                    token_start + 1,
+                ),
+                ',' => push_simple(
+                    &mut tokens,
+                    TokenKind::Comma,
+                    line,
+                    column,
+                    token_start,
+                    token_start + 1,
+                ),
+                ':' => push_simple(
+                    &mut tokens,
+                    TokenKind::Colon,
+                    line,
+                    column,
+                    token_start,
+                    token_start + 1,
+                ),
+                '[' => push_simple(
+                    &mut tokens,
+                    TokenKind::LBracket,
+                    line,
+                    column,
+                    token_start,
+                    token_start + 1,
+                ),
+                ']' => push_simple(
+                    &mut tokens,
+                    TokenKind::RBracket,
+                    line,
+                    column,
+                    token_start,
+                    token_start + 1,
+                ),
 
                 // ── = vs == ──────────────────────────────────────────
                 '=' => {
@@ -222,7 +302,14 @@ pub fn lex(source: &str) -> Result<Vec<Token>, LexError> {
                             line_start + indent + next_offset + 1,
                         );
                     } else {
-                        push_simple(&mut tokens, TokenKind::Equals, line, column, token_start, token_start + 1);
+                        push_simple(
+                            &mut tokens,
+                            TokenKind::Equals,
+                            line,
+                            column,
+                            token_start,
+                            token_start + 1,
+                        );
                     }
                 }
 
@@ -262,7 +349,14 @@ pub fn lex(source: &str) -> Result<Vec<Token>, LexError> {
                             line_start + indent + next_offset + 1,
                         );
                     } else {
-                        push_simple(&mut tokens, TokenKind::Lt, line, column, token_start, token_start + 1);
+                        push_simple(
+                            &mut tokens,
+                            TokenKind::Lt,
+                            line,
+                            column,
+                            token_start,
+                            token_start + 1,
+                        );
                     }
                 }
 
@@ -280,7 +374,14 @@ pub fn lex(source: &str) -> Result<Vec<Token>, LexError> {
                             line_start + indent + next_offset + 1,
                         );
                     } else {
-                        push_simple(&mut tokens, TokenKind::Gt, line, column, token_start, token_start + 1);
+                        push_simple(
+                            &mut tokens,
+                            TokenKind::Gt,
+                            line,
+                            column,
+                            token_start,
+                            token_start + 1,
+                        );
                     }
                 }
 
@@ -320,7 +421,8 @@ pub fn lex(source: &str) -> Result<Vec<Token>, LexError> {
                         line,
                         column: start,
                         start: token_start,
-                        end: line_start + raw_line.len().min(indent + offset + (column - start) + 1),
+                        end: line_start
+                            + raw_line.len().min(indent + offset + (column - start) + 1),
                     });
                 }
 

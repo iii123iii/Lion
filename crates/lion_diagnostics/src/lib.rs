@@ -81,7 +81,11 @@ impl DiagnosticBundle {
         self.render_with_options(source, RenderedDiagnosticOptions::plain("src/main.lion"))
     }
 
-    pub fn render_with_options(&self, source: &str, options: RenderedDiagnosticOptions<'_>) -> String {
+    pub fn render_with_options(
+        &self,
+        source: &str,
+        options: RenderedDiagnosticOptions<'_>,
+    ) -> String {
         let mut out = String::new();
         let lines = source.lines().collect::<Vec<_>>();
         let mut seen = HashSet::new();
@@ -124,15 +128,16 @@ impl DiagnosticBundle {
                 out.push_str(&format!("   {} |\n", " ".repeat(line_no.len())));
                 out.push_str(&format!(" {line_no} | {line}\n"));
                 let caret_start = diagnostic.primary_span.start_col.saturating_sub(1);
-                let caret_len = if diagnostic.primary_span.start_line == diagnostic.primary_span.end_line {
-                    diagnostic
-                        .primary_span
-                        .end_col
-                        .saturating_sub(diagnostic.primary_span.start_col)
-                        .max(1)
-                } else {
-                    1
-                };
+                let caret_len =
+                    if diagnostic.primary_span.start_line == diagnostic.primary_span.end_line {
+                        diagnostic
+                            .primary_span
+                            .end_col
+                            .saturating_sub(diagnostic.primary_span.start_col)
+                            .max(1)
+                    } else {
+                        1
+                    };
                 let caret = format!("{}{}", " ".repeat(caret_start), "^".repeat(caret_len));
                 out.push_str(&format!(
                     "   {} | {}\n",
